@@ -1,0 +1,11 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+const data=new Map();let quota=false,events=0;
+const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(quota)throw Error('quota');data.set(k,String(v))},removeItem:k=>data.delete(k)};
+const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/services/recipeMetadata.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,localStorage,CustomEvent:class{},Event:class{},window:{dispatchEvent:()=>events++}});
+const original={id:'shared',title:'Ajoblanco',description:'Sopa fría',cuisine:'Española',style:'Tradicional',mealType:'Comida',difficulty:'Fácil',ingredients:[{name:'almendra',quantity:180}],steps:[{instruction:'Tritura'}]};
+exports.saveRecipeMetadata(original.id,{...original,title:'Mi ajoblanco',cuisine:'Andaluza'});
+const edited={...original,...exports.loadRecipeMetadata().shared};assert.equal(edited.title,'Mi ajoblanco');assert.equal(edited.cuisine,'Andaluza');assert.equal(edited.ingredients,original.ingredients);assert.equal(edited.steps,original.steps);assert.equal(original.title,'Ajoblanco');assert(!('ingredients' in exports.loadRecipeMetadata().shared));assert.equal(events,2);
+const cloud=JSON.stringify(exports.loadRecipeMetadata());exports.replaceRecipeMetadata({});assert.deepEqual(Object.keys(exports.loadRecipeMetadata()),[]);exports.replaceRecipeMetadata(JSON.parse(cloud));assert.equal(exports.loadRecipeMetadata().shared.title,'Mi ajoblanco');
+assert.throws(()=>exports.saveRecipeMetadata('shared',{...original,title:' '}),/Comprueba/);assert.equal(exports.loadRecipeMetadata().shared.title,'Mi ajoblanco');quota=true;assert.throws(()=>exports.saveRecipeMetadata('shared',{...original,title:'No guardada'}),/quota/);quota=false;assert.equal(exports.loadRecipeMetadata().shared.title,'Mi ajoblanco');
+data.set('chef:recipe-metadata-overrides:v1','damaged');assert.throws(()=>exports.saveRecipeMetadata('shared',original),/conservan/);assert.equal(data.get('chef:recipe-metadata-overrides:v1'),'damaged');
+console.log('PASS metadata: manual title/cuisine, unchanged shared recipe + ingredients/steps, no arbitrary fields, cloud round-trip and explicit clear, validation, quota and corrupt-copy protection; zero AI calls.');

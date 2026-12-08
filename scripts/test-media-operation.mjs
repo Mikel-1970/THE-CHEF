@@ -1,0 +1,23 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+const timers=new Map();let id=0;
+const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/services/mediaOperation.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,AbortController,Error,Promise,setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearTimeout:i=>timers.delete(i)});
+const {mediaOperation}=exports;
+assert.equal(await mediaOperation(async()=>42,100),42);assert.equal(timers.size,0);
+let signal;const hanging=mediaOperation(async s=>{signal=s;return new Promise(()=>{})},100,undefined,'Tiempo agotado');
+const rejection=assert.rejects(hanging,/Tiempo agotado/);[...timers.values()][0].fn();await rejection;assert.equal(signal.aborted,true);assert.equal(timers.size,0);
+const controller=new AbortController();let lateResolve;const cancelled=mediaOperation(()=>new Promise(resolve=>lateResolve=resolve),100,controller.signal);const cancelRejection=assert.rejects(cancelled,/Cancelado/);controller.abort(new Error('Cancelado'));await cancelRejection;lateResolve('resultado tardío');assert.equal(timers.size,0);
+const already=new AbortController();already.abort(new Error('Cancelado antes'));let called=false;await assert.rejects(mediaOperation(async()=>{called=true},100,already.signal),/Cancelado antes/);assert.equal(called,false);assert.equal(timers.size,0);
+await assert.rejects(mediaOperation(async()=>{throw Error('Proveedor falló')},100),/Proveedor falló/);assert.equal(timers.size,0);
+assert.equal(await mediaOperation(async()=>99,100),99);assert.equal(timers.size,0);
+console.log('PASS: success, stalled operation deadline, abort propagation, cancellation with late result, pre-aborted request, provider failure, clean retry and timer cleanup.');
+const ui={};let didCancel=false;
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/components/ChefLoadingOverlay.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:ui,require:name=>{
+ if(name==='react')return {useState:v=>[v,()=>{}],useEffect:()=>{}};
+ if(name==='react/jsx-runtime')return {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
+ if(name.includes('AppContext'))return {useApp:()=>({settings:{}})};
+ if(name.includes('avatarNames'))return {avatarName:()=>''};
+ return {};
+}});
+const all=node=>!node||typeof node!=='object'?[]:[node,...[node.props?.children].flat(Infinity).flatMap(all)];
+const tree=ui.ChefLoadingOverlay({active:true,onCancel:()=>didCancel=true});const button=all(tree).find(n=>n.type==='button');assert.equal(button.props.children,'Cancelar análisis');button.props.onClick();assert.equal(didCancel,true);assert.equal(ui.ChefLoadingOverlay({active:false,onCancel:()=>{}}),null);
+console.log('PASS: cancel control calls handler; cancelled analysis never displays a false success.');

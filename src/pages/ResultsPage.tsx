@@ -1,98 +1,64 @@
-import { AlertTriangle, RefreshCw, SlidersHorizontal } from 'lucide-react';
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { AppShell } from '../components/AppShell';
-import { ChefLoadingOverlay } from '../components/ChefLoadingOverlay';
-import { ProposalCard } from '../components/ProposalCard';
-import { TopBar } from '../components/TopBar';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import type { CookingRequest, Proposal, Recipe } from '../domain/types';
 import { useApp } from '../AppContext';
-import type { Proposal } from '../domain/types';
-import { generateAiRecipe, isAiProposalApiConfigured } from '../services/aiProposalGateway';
-import { getHybridProposals, HYBRID_NOTICE_STORAGE_KEY } from '../services/hybridRecommendationEngine';
-import { getRecipeById, registerExternalRecipes } from '../services/recipeCatalog';
-
-const PROPOSAL_COUNT = 2;
+import { AppShell } from '../components/AppShell';
+import { AlmPageHeader } from '../components/AlmPageHeader';
+import { ChefLoadingOverlay } from '../components/ChefLoadingOverlay';
+import { getAiRecipeChoices } from '../services/aiRecipeChoices';
+import { generateDirectRecipe, RecipeImagePendingError } from '../services/directRecipeGateway';
 
 export function ResultsPage() {
-  const navigate = useNavigate();
-  const { proposals, currentRequest, replaceProposals } = useApp();
-  const [refreshing, setRefreshing] = useState(false);
-  const [generatingId, setGeneratingId] = useState<string>();
-  const [selectionError, setSelectionError] = useState<string>();
-  const [engineNotice, setEngineNotice] = useState<string | undefined>(() => {
-    try { return sessionStorage.getItem(HYBRID_NOTICE_STORAGE_KEY) ?? undefined; }
-    catch { return undefined; }
-  });
-
-  if (!currentRequest || proposals.length === 0) return <Navigate to="/" replace />;
-
-  const refresh = async () => {
-    if (refreshing || generatingId) return;
-    setRefreshing(true);
-    setSelectionError(undefined);
-    try {
-      const result = await getHybridProposals(currentRequest, proposals.map(p => p.recipeId));
-      replaceProposals(result.proposals.slice(0, PROPOSAL_COUNT));
-      setEngineNotice(result.externalError);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } finally {
-      setRefreshing(false);
-    }
+  const navigate=useNavigate(),location=useLocation();
+  const {currentRequest,setSearch}=useApp();
+  const incoming=(location.state as {request?:CookingRequest}|null)?.request;
+  const request=incoming??currentRequest;
+  const [choices,setChoices]=useState<Proposal[]>([]);
+  const [loading,setLoading]=useState(false),[generating,setGenerating]=useState(false);
+  const [error,setError]=useState(''),[progress,setProgress]=useState('');
+  const [selected,setSelected]=useState<Proposal>(),[prepared,setPrepared]=useState<{proposalId:string;recipe:Recipe}>();
+  const run=useRef(0),choosing=useRef(false);
+  const load=async()=>{
+    if(!request)return;
+    const id=++run.current;setLoading(true);setError('');setProgress('');setChoices([]);setPrepared(undefined);setSelected(undefined);
+    try{const proposals=await getAiRecipeChoices(request);if(run.current===id)setChoices(proposals);}
+    catch(caught){if(run.current===id)setError(caught instanceof Error?caught.message:'No se han podido preparar las propuestas.');}
+    finally{if(run.current===id)setLoading(false);}
   };
-
-  const selectProposal = async (proposal: Proposal) => {
-    if (generatingId) return;
-    setSelectionError(undefined);
-
-    if (proposal.recipeId.startsWith('ai-proposal-')) {
-      setGeneratingId(proposal.id);
-      try {
-        const recipe = await generateAiRecipe(currentRequest, proposal);
-        const accepted = registerExternalRecipes([recipe]);
-        const stored = accepted[0];
-        if (!stored) throw new Error('La receta generada no ha podido guardarse temporalmente.');
-        navigate(`/receta/${stored.id}`);
-      } catch (error) {
-        setSelectionError(error instanceof Error ? error.message : 'No se ha podido generar la receta completa.');
-      } finally {
-        setGeneratingId(undefined);
-      }
-      return;
-    }
-
-    const recipe = getRecipeById(proposal.recipeId);
-    if (!recipe) {
-      setSelectionError('Esta propuesta no está disponible como receta completa. Prueba a solicitar otras opciones.');
-      return;
-    }
-    navigate(`/receta/${recipe.id}`);
+  useEffect(()=>{void load();return()=>{run.current++;};},[location.key]);
+  const choose=async(proposal:Proposal)=>{
+    if(!request||choosing.current)return;
+    choosing.current=true;const id=run.current;
+    setGenerating(true);setError('');setSelected(proposal);
+    if(prepared?.proposalId!==proposal.id)setPrepared(undefined);
+    try{
+      const aiRequest={...request,generationMode:'ai' as const};
+      const result=await generateDirectRecipe(aiRequest,message=>{if(run.current===id)setProgress(message);},proposal,prepared?.proposalId===proposal.id?prepared.recipe:undefined);
+      if(run.current!==id)return;
+      setSearch(aiRequest,[result.proposal]);
+      navigate(`/receta/${result.recipe.id}?servings=${request.servings}`);
+    }catch(caught){
+      if(run.current!==id)return;
+      if(caught instanceof RecipeImagePendingError)setPrepared({proposalId:proposal.id,recipe:caught.recipe});
+      else setPrepared(undefined);
+      setError(caught instanceof Error?caught.message:'No se ha podido completar la receta.');
+    }finally{choosing.current=false;if(run.current===id)setGenerating(false);}
   };
-
-  const aiConfigured = isAiProposalApiConfigured();
-  const visibleCount = proposals.length;
-  const working = Boolean(generatingId || refreshing);
-  const editOptions = () => navigate(currentRequest.desireText ? '/antojo' : '/cocina-despensa');
-
-  return (
-    <AppShell hideBack hideProfile>
-      <ChefLoadingOverlay
-        active={working}
-        title={generatingId ? 'Preparando tu receta' : 'Buscando nuevas ideas'}
-        messages={generatingId ? ['¡Oído cocina!'] : ['Buscando opciones diferentes…']}
-      />
-      <TopBar eyebrow={`${visibleCount} IDEAS PARA ELEGIR`} title="¿Con cuál te quedas?" />
-      <div className="page-content results-content nav-safe">
-        <div className="results-summary"><div><span className="eyebrow">TU BÚSQUEDA</span><p>{currentRequest.mode === 'pantry' ? (currentRequest.pantryIngredients ?? []).map(i => i.name).join(' · ') : currentRequest.desireText}</p></div><span>{currentRequest.servings} pers.</span></div>
-        {engineNotice && <div className="helper-note" role="status"><AlertTriangle size={17} /><span><strong>IA no disponible en esta búsqueda.</strong> {engineNotice}</span></div>}
-        {selectionError && <div className="helper-note" role="alert"><AlertTriangle size={17} /><span>{selectionError}</span></div>}
-        {!engineNotice && proposals.some(proposal => proposal.recipeId.startsWith('ai-proposal-')) && <div className="helper-note" role="status">Las {visibleCount} ideas son propuestas ligeras. La receta completa se genera únicamente cuando eliges una.</div>}
-        <div className="proposal-stack">{proposals.map((proposal, index) => <ProposalCard key={proposal.id} proposal={proposal} index={index} onSelect={selectProposal} generating={generatingId === proposal.id} />)}</div>
-        <div className="proposal-footer-actions">
-          <button className="secondary-button" onClick={editOptions} disabled={working}><SlidersHorizontal size={17} /> Cambiar opciones</button>
-          <button className="secondary-button" onClick={refresh} disabled={refreshing || Boolean(generatingId)}><RefreshCw size={17} /> {refreshing ? 'Buscando…' : `Dame otras ${PROPOSAL_COUNT}`}</button>
-        </div>
-        <p className="prototype-note">{engineNotice ? 'Catálogo local de respaldo activo.' : aiConfigured ? `Flujo IA en dos fases activo: primero ${visibleCount} propuestas breves y después una única receta completa al elegir.` : 'Motor híbrido preparado: por ahora se utiliza el catálogo local validado.'}</p>
-      </div>
-    </AppShell>
-  );
+  return <AppShell>
+    <ChefLoadingOverlay active={loading||generating} title={loading?'Preparando propuestas':'Preparando tu receta completa'} progress={progress} messages={loading?['Buscando platos diferentes para ti…']:['Elaborando la receta seleccionada…','Preparando su fotografía…']}/>
+    <AlmPageHeader eyebrow="ELIGE TU PLATO" title="¿Cuál te apetece?" subtitle="Primero eliges una propuesta. Después preparo esa receta con su fotografía."/>
+    <div className="page-content nav-safe">
+      {!request&&<p role="alert">No hay una petición activa. Vuelve a Inicio para indicar qué quieres cocinar.</p>}
+      <div className="recipe-choice-grid">{choices.map(proposal=><article className="editorial-card" key={proposal.id}>
+        <h2>{proposal.title}</h2><p>{proposal.subtitle}</p>
+        <p>{proposal.durationLabel??`${proposal.minutes} min`} · {proposal.difficulty}</p>
+        {proposal.usedIngredients.length>0&&<p>Ingredientes principales: {proposal.usedIngredients.join(', ')}.</p>}
+        {proposal.missingIngredients.length>0&&<p>Te falta: {proposal.missingIngredients.join(', ')}.</p>}
+        <button type="button" className="secondary-button" disabled={loading||generating} onClick={()=>void choose(proposal)}>Elegir {proposal.title}</button>
+      </article>)}</div>
+      {error&&<p role="alert">{error}</p>}
+      {prepared&&selected&&<button type="button" className="secondary-button" disabled={generating} onClick={()=>void choose(selected)}>Reintentar solo la imagen</button>}
+      {request&&!loading&&!generating&&!choices.length&&<button type="button" className="secondary-button" onClick={()=>void load()}>Reintentar propuestas</button>}
+    </div>
+  </AppShell>;
 }

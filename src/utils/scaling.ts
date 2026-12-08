@@ -1,6 +1,7 @@
 import type { RecipeIngredient } from '../domain/types';
 
 export function scaleQuantity(ingredient: RecipeIngredient, baseServings: number, servings: number): number {
+  if (servings === baseServings || !Number.isFinite(servings) || servings <= 0 || !Number.isFinite(baseServings) || baseServings <= 0) return ingredient.quantity;
   const ratio = servings / baseServings;
   if (ingredient.scalingMode === 'fixed') return ingredient.quantity;
   if (ingredient.scalingMode === 'discrete') return Math.max(1, Math.round(ingredient.quantity * ratio));

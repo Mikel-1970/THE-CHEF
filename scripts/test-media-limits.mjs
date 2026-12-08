@@ -1,0 +1,8 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+function load(file,mocks={}){const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,Blob,Float32Array,ArrayBuffer,DataView,require:name=>mocks[name]});return exports;}
+const limits=load('src/services/mediaLimits.ts'),audio=load('src/services/videoAudio.ts',{'./mediaLimits':limits});
+for(const type of ['video/mp4','video/quicktime','video/webm']){assert.doesNotThrow(()=>limits.assertMediaSize({type,size:100*1024*1024}));assert.throws(()=>limits.assertMediaSize({type,size:100*1024*1024+1}),/100 MB/);}
+assert.doesNotThrow(()=>limits.assertMediaSize({type:'image/jpeg',size:20*1024*1024}));assert.throws(()=>limits.assertMediaSize({type:'image/jpeg',size:20*1024*1024+1}),/20 MB/);
+const blob=audio.monoWav(new Float32Array([-2,-1,0,1,2])),bytes=new DataView(await blob.arrayBuffer());assert.equal(blob.type,'audio/wav');assert.equal(blob.size,54);assert.equal(bytes.getUint32(24,true),16000);assert.equal(bytes.getInt16(44,true),-32768);assert.equal(bytes.getInt16(48,true),0);assert.equal(bytes.getInt16(52,true),32767);
+assert.equal(audio.monoWav(new Float32Array(300*16000)).size,9600044);assert.throws(()=>audio.monoWav(new Float32Array(300*16000+1)),/5 minutos/);assert.throws(()=>audio.monoWav(new Float32Array()),/vacío/);
+console.log('PASS: 100 MB video boundary (MP4/MOV/WebM), unchanged 20 MB photo boundary, mono WAV format/clipping and five-minute audio size limit.');

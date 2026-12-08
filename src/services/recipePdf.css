@@ -1,0 +1,110 @@
+/* Isolated export canvas: fixed A5 dimensions, independent of app zoom/theme. */
+.recipe-export-host{position:absolute;left:-12000px;top:0;width:640px;min-width:640px;max-width:640px;pointer-events:none;color:#0f3d2e;font:400 16px/1.5 'Inter','DM Sans',sans-serif}
+.recipe-export-host,.recipe-export-host *{box-sizing:border-box;-webkit-text-size-adjust:none;text-size-adjust:none}
+.recipe-export-page{width:640px;height:908.108px;padding:24px 28px 20px;background:#fffdf8;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.recipe-export-brand{height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:26px;padding-bottom:12px;border-bottom:1px solid #dedfd5}
+.recipe-export-host .recipe-export-brand img{display:block;width:105px;height:62px;object-fit:contain;flex:none}
+.recipe-export-running-title{max-width:400px;text-align:right;display:flex;flex-direction:column;gap:5px}
+.recipe-export-running-title small{font:700 9px/1.3 'Inter',sans-serif;letter-spacing:.16em;color:#c95531}
+.recipe-export-running-title strong{font:700 20px/1.15 'Fraunces',Georgia,serif;color:#0f3d2e;overflow-wrap:anywhere}
+.recipe-export-content{height:740px;flex:none;overflow:visible;display:flow-root}
+.recipe-export-content>*{margin:0 0 14px!important}
+.recipe-export-footer{height:24px;flex:none;margin-top:auto;padding-top:9px;border-top:1px solid #e2e2d8;text-align:center;font:400 9px/1.3 'Inter',sans-serif;color:#798078}
+.recipe-export-cover .recipe-export-brand{display:none}
+.recipe-export-cover{padding:10px 42px 20px}
+.recipe-export-cover .recipe-export-content{height:842px}
+.recipe-export-cover-layout{height:842px;display:flex;flex-direction:column;gap:14px}
+.recipe-export-cover-top{height:64px;flex:none;position:relative;display:flex;align-items:center;justify-content:center}
+.recipe-export-host .recipe-export-cover-top>img{width:98px;height:64px;object-fit:contain}
+.recipe-export-cover-actions{position:absolute;right:0;top:0;display:flex;gap:14px}
+.recipe-export-host .recipe-export-cover-actions img{width:26px;height:26px;padding:3px}
+.recipe-export-cover-intro{flex:none;padding:0 14px}
+.recipe-export-cover-title{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.recipe-export-host .recipe-export-cover-title h1{font:800 52px/1.02 'Fraunces',Georgia,serif;color:#0f3d2e!important;letter-spacing:-.04em;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.recipe-export-hand{flex:none;width:116px;padding-top:6px;text-align:right;font:600 14px/1 'Caveat',cursive;color:#0f3d2e}
+.recipe-export-host .recipe-export-description{font:400 14px/1.45 'Inter',sans-serif;color:#68736d;margin:8px 0 10px;overflow-wrap:anywhere}
+.recipe-export-cover-tags{display:flex;gap:8px;flex-wrap:wrap}
+.recipe-export-cover-tags span{padding:5px 9px;background:#edf0e6;border-radius:99px;font:400 10px/1.3 'Inter',sans-serif;color:#174b35;overflow-wrap:anywhere;max-width:100%}
+.recipe-export-cover-photo{position:relative;flex:1;min-height:180px;overflow:hidden;border-radius:22px;background:#eef0e6}
+.recipe-export-host .recipe-export-cover-photo>img{position:absolute;max-width:none;max-height:none;border-radius:0}
+.recipe-export-photo-note{position:absolute;z-index:1;width:114px;padding:9px 11px;border-radius:10px;background:#fff9ebed;color:#0f3d2e;font:600 16px/1 'Caveat',cursive;box-shadow:0 5px 14px #16372c19}
+.recipe-export-note-left{left:14px;top:14px;transform:rotate(-4deg)}
+.recipe-export-note-right{right:14px;bottom:14px;transform:rotate(-2deg);width:134px}
+.recipe-export-photo-missing{display:grid;height:100%;place-items:center;color:#68736d;font-size:14px}
+.recipe-export-cover-metrics{flex:none;min-height:72px;padding:10px 2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #e5e7dd;border-radius:18px;background:#fffdf8;box-shadow:0 5px 14px #16372c08}
+.recipe-export-cover-metrics>div{display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;padding:0 7px;border-right:1px solid #e5e7dd;min-width:0;overflow-wrap:anywhere}
+.recipe-export-cover-metrics>div:last-child{border:0}
+.recipe-export-host .recipe-export-cover-metrics img{width:21px;height:21px;object-fit:contain}
+.recipe-export-cover-metrics strong{font:700 16px/1.06 'Fraunces',Georgia,serif;color:#0f3d2e}
+.recipe-export-cover-metrics small{font:400 9px/1.3 'Inter',sans-serif;color:#68736d}
+.recipe-export-cover-bottom{flex:none;display:grid;grid-template-columns:1.8fr 1fr;gap:14px}
+.recipe-export-cover-nutrition,.recipe-export-cover-servings{border:1px solid #e5e7dd;border-radius:20px;padding:12px;background:#fffdf8;box-shadow:0 5px 14px #16372c08}
+.recipe-export-eyebrow{display:block;font:800 9px/1.3 'Inter',sans-serif;letter-spacing:.1em;color:#d3542f}
+.recipe-export-host .recipe-export-cover-bottom h2{font:700 17px/1.2 'Fraunces',Georgia,serif;color:#0f3d2e;margin:3px 0 8px}
+.recipe-export-cover-nutrients{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.recipe-export-cover-nutrients>div{background:#f2efe6;border:1px solid #e9e5da;border-radius:13px;padding:9px 3px;text-align:center}
+.recipe-export-cover-nutrients strong{display:block;font:800 14px/1.2 'Inter',sans-serif;color:#0f3d2e}
+.recipe-export-cover-nutrients span{display:block;font:400 8px/1.3 'Inter',sans-serif;color:#68736d;margin-top:3px}
+.recipe-export-cover-servings{text-align:center;display:flex;flex-direction:column;justify-content:center}
+.recipe-export-cover-servings>div:first-child{display:flex;gap:10px;align-items:center;justify-content:center}
+.recipe-export-host .recipe-export-cover-servings img{width:22px;height:22px;object-fit:contain}
+.recipe-export-host .recipe-export-cover-servings h2{font-family:'Inter',sans-serif;margin:0;font-size:20px}
+.recipe-export-cover-servings>small{font:400 9px/1.4 'Inter',sans-serif;color:#68736d;margin:5px 0 12px}
+.recipe-export-serving-value{display:flex;align-items:center;justify-content:center;gap:20px}
+.recipe-export-serving-value strong{font:800 24px/1 'Inter',sans-serif;color:#0f3d2e}
+.recipe-export-serving-value span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eeede4;color:#0f3d2e;font:700 23px/1 'Inter',sans-serif}
+.recipe-export-serving-value span:last-child{background:#0f3d2e;color:#fff}
+.recipe-export-nutrition-unavailable{font-size:11px;color:#68736d;margin:8px 0}
+.recipe-export-cover-compact .recipe-export-cover-title h1{font-size:40px}
+.recipe-export-cover-compact .recipe-export-description{font-size:12px;margin:5px 0 7px}
+.recipe-export-cover-compact{gap:10px}
+.recipe-export-cover-tight .recipe-export-cover-title h1{font-size:30px}
+.recipe-export-cover-tight .recipe-export-hand{font-size:12px;width:90px}
+/* Interiors: restrained editorial cards, clear quantities and numbered steps. */
+.recipe-export-card{border:1px solid #e1e3d8;border-radius:20px;background:#fffefb;padding:16px 18px}
+.recipe-export-card-heading{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.recipe-export-badge{flex:none;width:36px;height:36px;border-radius:11px;background:#edf1e7;display:flex;justify-content:center;align-items:center;color:#174b35;font:700 22px/1 'Fraunces',Georgia,serif}
+.recipe-export-host .recipe-export-badge img{width:23px;height:23px;object-fit:contain}
+.recipe-export-card-heading>div{min-width:0;overflow-wrap:anywhere}
+.recipe-export-card-heading small{display:block;font:700 9px/1.3 'Inter',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8b7561;margin-bottom:4px}
+.recipe-export-host .recipe-export-card-heading h2{font:700 24px/1.12 'Fraunces',Georgia,serif;color:#0f3d2e;margin:0;letter-spacing:-.02em}
+.recipe-export-card-body p{overflow-wrap:anywhere}
+.recipe-export-ingredients{border-top:4px solid #d3542f}
+.recipe-export-ingredients .recipe-export-badge{background:#f8e8df}
+.recipe-export-ingredient-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #e8e8df}
+.recipe-export-ingredient-row:last-child{border:0;padding-bottom:0}
+.recipe-export-ingredient-row>div{font:500 15px/1.45 'Inter',sans-serif;color:#294433;max-width:370px;overflow-wrap:anywhere}
+.recipe-export-ingredient-row small{display:block;font-size:10px;color:#7a7b6e;margin-top:2px}
+.recipe-export-quantity{flex:none;max-width:145px;overflow-wrap:anywhere;text-align:right;border-radius:10px;padding:4px 9px;background:#f2f0e7;color:#174b35;font:700 14px/1.3 'Inter',sans-serif}
+.recipe-export-ingredient-section{font:700 11px/1.4 'Inter',sans-serif;color:#bd5536;letter-spacing:.08em;text-transform:uppercase;margin:18px 0 3px}
+.recipe-export-prep,.recipe-export-storage{background:#f5f7ef}
+.recipe-export-recommendations{background:#fffbef;border-color:#e9e1c9}
+.recipe-export-critical{background:#fff5ee;border-color:#ebd7ca}
+.recipe-export-recommendations .recipe-export-badge{background:#f5e9c6}
+.recipe-export-critical .recipe-export-badge{background:#f5d8c6}
+.recipe-export-advice-row{display:flex;gap:11px;align-items:flex-start;margin:10px 0}
+.recipe-export-list-mark{flex:none;width:20px;height:20px;border-radius:50%;text-align:center;background:#e4eadb;color:#36583d;font:700 10px/20px 'Inter',sans-serif;margin-top:2px}
+.recipe-export-recommendations .recipe-export-list-mark{background:#f4e7c1;color:#936318}
+.recipe-export-critical .recipe-export-list-mark{background:#f3d5c5;color:#ac4d2d}
+.recipe-export-host .recipe-export-advice-row p{font:400 14px/1.6 'Inter',sans-serif;color:#344c3b;margin:0;flex:1}
+.recipe-export-steps{border-top:4px solid #174b35;padding:18px 22px}
+.recipe-export-steps .recipe-export-badge{background:#174b35;color:#fff}
+.recipe-export-steps .recipe-export-card-heading small{color:#c45530}
+.recipe-export-host .recipe-export-step-instruction{font:400 16px/1.6 'Inter',sans-serif;color:#294433;margin:0}
+.recipe-export-step-meta,.recipe-export-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.recipe-export-step-meta span,.recipe-export-chips span{padding:6px 11px;border-radius:99px;background:#edf1e6;border:1px solid #dfe5d5;color:#174b35;font:700 11px/1.3 'Inter',sans-serif}
+.recipe-export-step-cue{background:#fff6e4;border-radius:12px;padding:12px 14px;margin-top:14px;border-left:3px solid #d0a146}
+.recipe-export-step-cue>strong{display:block;font:700 9px/1.4 'Inter',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#93611b;margin-bottom:5px}
+.recipe-export-host .recipe-export-step-cue p{font:400 13px/1.55 'Inter',sans-serif;color:#625238;margin:0}
+
+.recipe-export-host .recipe-export-nutrition-footnote{font:400 10px/1.45 Inter,sans-serif;color:#68736d;margin:15px 0 0}
+
+.recipe-export-running-title-long strong{font-size:14px;line-height:1.2}
+
+/* Repeat the recipe's full upper section on every interior sheet, without the photo. */
+.recipe-export-cover .recipe-export-repeat-header{display:none}
+.recipe-export-repeat-header{flex:none;display:flex;flex-direction:column;gap:14px;padding-bottom:14px;border-bottom:1px solid #e2e2d8}
+.recipe-export-repeat-header .recipe-export-cover-intro{padding:0}
+.recipe-export-repeat-header .recipe-export-cover-top>img{height:64px}
+
+.recipe-export-host .recipe-export-step-photo{display:block;max-width:none;max-height:none;border-radius:14px;margin:0 auto 12px}

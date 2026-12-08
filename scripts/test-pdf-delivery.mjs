@@ -1,0 +1,11 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+let shared=0,downloads=0,removed=0,revoked=0,error;const nav={canShare:()=>true,share:()=>{shared++;return error?Promise.reject(error):Promise.resolve()}};
+const exports={},file={name:'receta.pdf',type:'application/pdf'};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/services/pdfDelivery.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,Promise,Error,navigator:nav,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>revoked++},document:{createElement:()=>({click:()=>downloads++,remove:()=>removed++}),body:{append:()=>{}}},window:{setTimeout:fn=>fn()}});
+const pending=exports.sharePreparedPdf(file,'Receta');assert.equal(shared,1,'share must be invoked synchronously, without await before it');await pending;assert.equal(downloads,0);
+error={name:'AbortError'};await assert.rejects(exports.sharePreparedPdf(file,'Receta'));assert(exports.isShareCancelled(error));assert.equal(downloads,0,'cancel must never download');
+error={name:'NotAllowedError'};await assert.rejects(exports.sharePreparedPdf(file,'Receta'));assert(!exports.isShareCancelled(error));assert.equal(downloads,0,'share failure must never silently download');
+nav.canShare=()=>false;assert.equal(exports.canSharePdf(file),false);const before=shared;await assert.rejects(exports.sharePreparedPdf(file,'Receta'));assert.equal(shared,before);
+exports.downloadPreparedPdf(file);assert.equal(downloads,1);assert.equal(removed,1);assert.equal(revoked,1);
+nav.canShare=()=>{throw Error('denied')};assert.equal(exports.canSharePdf(file),false);
+console.log('PASS: fresh-click synchronous sharing, AbortError and permission failure never download; unsupported sharing explicit; download occurs only on explicit request with cleanup.');

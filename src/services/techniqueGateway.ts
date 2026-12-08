@@ -1,3 +1,4 @@
+import {paidAiFetch} from './paidAccess';
 const API_URL = (import.meta.env.VITE_RECIPE_API_URL || 'https://nrtmmepynzczfdddvohh.supabase.co/functions/v1').trim().replace(/\/+$/, '');
 const API_KEY = (import.meta.env.VITE_RECIPE_API_KEY || 'sb_publishable_b08-tfZCh2pEBGK0lBH-1g_oB3RwvV8').trim();
 const TIMEOUT_MS = 120_000;
@@ -18,6 +19,10 @@ export type TechniqueStep = {
 };
 
 export type Technique = {
+  temperatureGuide?: {conditions:string;rows:{product:string;temperatureC:number;minutes:number}[]};
+  builtin?: boolean;
+  timeLabel?: string;
+  sources?: {label:string;url:string}[];
   id: string;
   title: string;
   description: string;
@@ -25,12 +30,34 @@ export type Technique = {
   timeMinutes: number;
   difficulty: 'Fácil' | 'Media' | 'Avanzada';
   equipment: string[];
+  miseEnPlace?: string[];
   ingredients: TechniqueIngredient[];
   steps: TechniqueStep[];
   criticalPoints: string[];
   storage: string;
   uses: string[];
   createdAt: string;
+  aliases?: string[];
+  keywords?: string[];
+  family?: string;
+  subfamily?: string;
+  shortDefinition?: string;
+  fullDefinition?: string;
+  objective?: string;
+  whenToUse?: string;
+  whenNotToUse?: string;
+  successSignals?: string[];
+  frequentErrors?: string[];
+  corrections?: string[];
+  safety?: string[];
+  timerRecommended?: boolean;
+  timerTitle?: string;
+  requiresValidatedRecipe?: boolean;
+  chefTip?: string;
+  professionalTip?: string;
+  relatedTechniqueIds?: string[];
+  legacyId?: string;
+  imagePrompt?: string;
 };
 
 const techniqueTemplate = {
@@ -69,7 +96,7 @@ export async function generateTechnique(request: string): Promise<Technique> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(`${API_URL}/recipes/revise`, {
+    const response = await paidAiFetch(`${API_URL}/recipes/revise`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -104,6 +131,7 @@ function fromRecipe(recipe: Record<string, any>): Technique {
     timeMinutes: Math.max(1, prep + cook),
     difficulty: recipe.difficulty === 'Media' || recipe.difficulty === 'Avanzada' ? recipe.difficulty : 'Fácil',
     equipment: strings(recipe.miseEnPlace),
+    miseEnPlace: strings(recipe.miseEnPlace),
     ingredients: Array.isArray(recipe.ingredients) ? recipe.ingredients.filter(isRecord).map(item => ({
       name: text(item.name),
       quantity: finiteNumber(item.quantity),
