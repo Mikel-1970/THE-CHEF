@@ -83,7 +83,9 @@ test('avatar selected in settings persists into the next entry', async ({ page }
   });
   await page.goto('./#/ajustes');
   await page.getByRole('button',{name:'Editar perfil',exact:true}).click();
+  const saved = page.waitForResponse(response => response.url().endsWith('/rpc/save_user_state') && response.ok() && response.request().postDataJSON().p_state.settings.avatarEmoji === 'dachshund');
   await page.getByRole('button', { name: 'Elegir avatar Voldi', exact: true }).click();
+  await saved;
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chef:settings')!).avatarEmoji)).toBe('dachshund');
   await page.reload();
   await page.getByRole('button', { name: 'Editar perfil', exact: true }).click();

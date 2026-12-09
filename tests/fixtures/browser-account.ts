@@ -76,12 +76,12 @@ export async function mockBrowserAccount(page: Page, { signedIn = true } = {}) {
         revision += 1;
         return route.fulfill({ json: revision });
       case '/rest/v1/user_states': {
-        const state = cloudState ?? await page.evaluate(keys =>
+        cloudState ??= await route.request().frame().evaluate(keys =>
           Object.fromEntries(Object.entries(keys).flatMap(([field, key]) => {
             const value = localStorage.getItem(key);
             return value === null ? [] : [[field, JSON.parse(value)]];
           })), storageKeys);
-        return route.fulfill({ json: [{ state, revision }] });
+        return route.fulfill({ json: [{ state: cloudState, revision }] });
       }
       case '/rest/v1/registered_catalog_recipes':
       case '/rest/v1/recipe_photos':

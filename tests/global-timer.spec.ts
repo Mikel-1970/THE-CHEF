@@ -34,9 +34,8 @@ for(const finishedAlarm of [false,true])test(`finishing recipe clears ${finished
  await page.reload();await expect(page.locator('.global-timer')).toHaveCount(0);
 });
 
-test('recipe back arrow returns to the previous cooking screen',async({page})=>{
- await page.goto('./#/cocinar/lib-097?servings=4');
- await page.getByRole('button',{name:'Volver',exact:true}).click();
- await page.getByRole('button',{name:'Volver',exact:true}).click();
- await expect(page).toHaveURL(/#\/cocinar\/lib-097\?servings=4$/);
+test('back from a direct cooking link falls back to home', async ({ page }) => {
+  await page.goto('./#/cocinar/lib-097?servings=4');
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await expect(page).toHaveURL(/#\/$/);
 });

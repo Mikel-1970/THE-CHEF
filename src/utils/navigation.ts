@@ -24,6 +24,11 @@ export function navigateBackOrHome(navigate: NavigateFunction) {
   const current = hashRoute.startsWith('/') ? hashRoute : `${window.location.pathname}${window.location.search}`;
   const stack = readStack();
   while (stack.length && stack[stack.length - 1] === current) stack.pop();
+  // Techniques and tips are tabs in the same section. Historical entries
+  // between the tabs must not send the back button to the sibling tab.
+  if (current === '/tecnicas' || current === '/consejos') {
+    while (stack.at(-1) === '/tecnicas' || stack.at(-1) === '/consejos') stack.pop();
+  }
   // Keep the destination: NavigationTracker's REPLACE updates the last entry.
   const target = stack[stack.length - 1] || '/';
   writeNavigationStack(stack);

@@ -8,7 +8,7 @@ export function recipeMatchesDesireIntent(recipe:Recipe,request:CookingRequest){
   recipe.title,recipe.description,recipe.cuisine,recipe.style,recipe.mealType,recipe.libraryCategory??'',
   ...recipe.ingredients.map(item=>item.name)
  ].join(' ');
- const mainProduct=request.mainProduct||foodProductTerms(request.desireText??'')[0];
+ const mainProduct=request.mainProduct||foodProductTerms(desireFoodText(request))[0];
  if(mainProduct&&!foodTextMatches(candidate,mainProduct))return false;
  return textMatchesDesireIntent(candidate,request);
 }

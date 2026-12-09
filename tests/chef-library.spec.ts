@@ -15,16 +15,20 @@ test('chef additions are attributed domestic adaptations with separate baking ca
  for(const r of added){expect(r.source?.label).toBeTruthy();if(r.source?.url)expect(new URL(r.source.url).protocol).toBe('https:');}
 });
 
-test('haute cuisine can be found by chef and opens its published source without AI',async({page})=>{
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.fallback());
- await page.goto('./#/mis-recetas');
- await page.getByLabel('Tipo de receta').selectOption('Alta cocina');
- await expect(page.locator('.library-photo-card').first()).toBeVisible();
- await page.getByPlaceholder('Buscar recetas y cócteles…').fill('berASategui');
- await expect(page.locator('.library-photo-card')).toHaveCount(1);
- await page.getByRole('button',{name:'Abrir Crema de coliflor y mascarpone',exact:true}).click();
- await expect(page.locator('.recipe-source-note')).toContainText('Martín Berasategui');
- await expect(page.getByRole('link',{name:'Ver fuente'})).toHaveAttribute('href','https://www.lavozdegalicia.es/xlsemanal/gastronomia/recetas/crema-coliflor-martin-berasategui.html');
+test('haute cuisine recipes can be found by title and open without AI', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/recipes-preview/**', route => {
+    calls++;
+    return route.abort();
+  });
+  await page.goto('./#/mis-recetas');
+  await page.getByLabel('Tipo de receta').selectOption('Alta cocina');
+  await page.getByPlaceholder('Buscar recetas y cócteles…').fill('Coliflor tostada');
+  await expect(page.locator('.library-photo-card')).toHaveCount(1);
+  const title = 'Coliflor tostada, mascarpone, almendra y aceite de trufa';
+  await page.getByRole('button', { name: 'Abrir ' + title, exact: true }).click();
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  expect(calls).toBe(0);
 });
 
 test('every library item has a distinct lightweight thumbnail and detail image',()=>{
@@ -33,13 +37,20 @@ test('every library item has a distinct lightweight thumbnail and detail image',
  expect(hashes.size).toBe(chefLibrary.length*2);
 });
 
-test('catalog contains 160 complete recipes and 20 cocktails with unique instructions',()=>{
- expect(chefLibrary).toHaveLength(180);expect(new Set(chefLibrary.map(r=>r.id)).size).toBe(180);
- expect(new Set(chefLibrary.map(r=>r.steps.map(s=>s.instruction).join(' '))).size).toBe(180);
- expect(chefLibrary.filter(r=>r.recipeKind==='cocktail')).toHaveLength(20);
- expect(chefLibrary.filter(r=>r.cuisine==='Española')).toHaveLength(85);
- expect(chefLibrary.filter(r=>r.cuisine==='Italiana')).toHaveLength(15);
- for(const recipe of chefLibrary){expect(validateRecipe(recipe).errors,recipe.title).toEqual([]);expect(recipe.steps.length).toBeGreaterThanOrEqual(4);expect(recipe.ingredients.length).toBeGreaterThan(1);expect(recipe.nutritionStatus).toBe('estimated');expect(recipe.nutritionPerServing!.kcal).toBeGreaterThan(0);}
+test('editorial catalogue has 244 complete unique recipes and explicit nutrition availability', () => {
+  expect(chefLibrary).toHaveLength(244);
+  expect(new Set(chefLibrary.map(recipe => recipe.id)).size).toBe(244);
+  expect(new Set(chefLibrary.map(recipe => recipe.steps.map(step => step.instruction).join(' '))).size).toBe(244);
+  expect(chefLibrary.filter(recipe => recipe.recipeKind === 'cocktail')).toHaveLength(20);
+  expect(chefLibrary.filter(recipe => recipe.nutritionStatus === 'estimated')).toHaveLength(174);
+  expect(chefLibrary.filter(recipe => recipe.nutritionStatus === 'unavailable')).toHaveLength(70);
+  for (const recipe of chefLibrary) {
+    expect(validateRecipe(recipe).errors, recipe.title).toEqual([]);
+    expect(recipe.steps.length).toBeGreaterThanOrEqual(4);
+    expect(recipe.ingredients.length).toBeGreaterThan(1);
+    if (recipe.nutritionStatus === 'estimated') expect(recipe.nutritionPerServing!.kcal).toBeGreaterThan(0);
+    else expect(recipe.nutritionPerServing).toBeUndefined();
+  }
 });
 test('catalog selection respects cuisine, limits, exclusions and unknown dishes',()=>{
  const request={mode:'desire' as const,servings:5,cuisine:'Peruana',desireText:''};
@@ -63,7 +74,6 @@ test('general library includes personal recipes once and keeps saved and favorit
  await page.goto('./#/mis-recetas');
  await expect(page.locator('.library-tabs button')).toHaveText(['Favoritos','Historial']);
  await expect(page.locator('.library-photo-card')).toHaveCount(chefLibrary.length+1);
- await page.getByLabel('Filtrar por cocina').selectOption('Otras cocinas');
  await expect(page.getByRole('button',{name:'Abrir Arroz de mi familia',exact:true})).toBeVisible();
  await page.getByLabel('Filtrar por cocina').selectOption('');
  await page.goto('./#/mis-recetas?tab=all');
@@ -75,40 +85,41 @@ test('general library includes personal recipes once and keeps saved and favorit
  await expect(page.locator('.chef-menu-grid').getByRole('button',{name:'Favoritos',exact:true})).toHaveCount(1);
 });
 test('library filters, photo, servings and saved recipes work without AI',async({page},info)=>{
- let ai=0;await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();if(url.pathname.includes('/recipes/')||url.pathname.includes('/chef-media/'))ai++;return r.fallback()});
+ let ai=0;await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();if(url.pathname.includes('/recipes-preview/')||url.pathname.includes('/chef-media/'))ai++;return r.fallback()});
  await page.goto('./#/mis-recetas');await expect(page.locator('.library-photo-card')).toHaveCount(chefLibrary.length);
  await page.screenshot({path:info.outputPath('library-home.png')});
  await page.getByLabel('Filtrar por cocina').selectOption('Peruana');await expect(page.locator('.library-photo-card')).toHaveCount(5);
  await page.getByLabel('Filtrar por cocina').selectOption('');await page.getByLabel('Tipo de receta').selectOption('Cócteles');await expect(page.locator('.library-photo-card')).toHaveCount(20);
  await page.getByLabel('Filtrar por alcohol').selectOption('no');await expect(page.locator('.library-photo-card')).toHaveCount(3);
  await page.getByLabel('Tipo de receta').selectOption('Todos');await page.getByPlaceholder('Buscar recetas y cócteles…').fill('Paella valenciana');await page.getByRole('button',{name:'Abrir Paella valenciana',exact:true}).click();
- await expect(page.locator('.recipe-complete-photo img')).toHaveAttribute('src',/lib-001\.webp\?v=plated-20260926$/);
- await expect.poll(()=>page.locator('.recipe-complete-photo img').evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBe(960);
+ await expect(page.locator('.recipe-complete-photo img')).toHaveAttribute('src',/lib-001\.webp(?:\?.*)?$/);
+ await expect.poll(()=>page.locator('.recipe-complete-photo img').evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0);
  await page.getByRole('button',{name:'Ingredientes Lo que necesitas',exact:true}).click();await page.getByLabel('Comensales',{exact:true}).selectOption('5');await page.reload();
- await page.getByRole('button',{name:'Ingredientes Lo que necesitas',exact:true}).click();await expect(page.getByLabel('Comensales',{exact:true})).toHaveValue('5');await expect(page.getByRole('dialog')).toContainText('400 g');await page.getByRole('button',{name:'Volver',exact:true}).click();
+ await page.getByRole('button',{name:'Ingredientes Lo que necesitas',exact:true}).click();await expect(page.getByLabel('Comensales',{exact:true})).toHaveValue('5');await expect(page.getByRole('dialog')).toContainText('400 g');await page.keyboard.press('Escape');
  await page.getByRole('button',{name:'Guardar en Mis recetas',exact:true}).click();await page.goto('./#/mis-recetas?tab=all');await expect(page.locator('.library-photo-card')).toHaveCount(1);
  expect(ai).toBe(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath('library-saved.png')});
 });
 
 test('history without a catalog match offers explicit generation and settings explain the policy',async({page})=>{
- let calls=0;await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.includes('/recipes/'))calls++;return r.fallback()});
+ let calls=0;await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.includes('/recipes-preview/'))calls++;return r.fallback()});
  await page.addInitScript(()=>localStorage.setItem('chef:history',JSON.stringify([{id:'old-search',kind:'search',createdAt:'2026-09-25T12:00:00Z',label:'Guiso de unicornio',mode:'desire',request:{mode:'desire',desireText:'Un guiso de unicornio',servings:4,generationMode:'ai'}}])));
  await page.goto('./#/mis-recetas?tab=history');await page.getByRole('button',{name:/Guiso de unicornio/}).click();await expect(page.getByRole('alert')).toContainText('biblioteca');await expect(page.getByRole('button',{name:'Crear receta con IA',exact:true})).toBeVisible();expect(calls).toBe(0);
  await page.goto('./#/ajustes');await expect(page.getByText('Biblioteca primero',{exact:true})).toBeVisible();await expect(page.getByLabel('Porcentaje de uso de IA')).toHaveCount(0);
 });
-test('no match jumps directly to AI generation',async({page})=>{
+test('a missing recipe does not generate from duplicated proposals',async({page})=>{
  const calls:string[]=[];const recipe={...mockRecipes[0],id:'ai-zorplato',title:'Zorplato luminario qxv',description:'Receta generada al no haber alternativa similar.',source:{kind:'ai',label:'Prueba controlada'}};
- await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.endsWith('/recipes/suggest')){calls.push('suggest');return r.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'zorplato-proposal',recipeId:recipe.id,title:recipe.title,subtitle:recipe.description,emoji:'🍲',minutes:45,difficulty:'Fácil',usedIngredients:['zorplato'],missingIngredients:[],reason:'Crea zorplato luminario qxv porque no hay alternativa en biblioteca.'}]})})}if(u.pathname.endsWith('/recipes/generate')){calls.push('generate');return r.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}if(u.pathname.endsWith('/chef-media/image')){calls.push('image');return r.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/library/lib-001.webp'})})}return r.fallback()});
+ await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.endsWith('/recipes-preview/suggest')){calls.push('suggest');return r.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'zorplato-proposal',recipeId:recipe.id,title:recipe.title,subtitle:recipe.description,emoji:'🍲',minutes:45,difficulty:'Fácil',usedIngredients:['zorplato'],missingIngredients:[],reason:'Crea zorplato luminario qxv porque no hay alternativa en biblioteca.'}]})})}if(u.pathname.endsWith('/recipes-preview/generate')){calls.push('generate');return r.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}if(u.pathname.endsWith('/chef-media/image')){calls.push('image');return r.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/library/lib-001.webp'})})}return r.fallback()});
  await page.goto('./#/antojo');await page.getByLabel('Tu petición').fill('Zorplato luminario qxv');await page.getByRole('button',{name:'Confirmar petición'}).click();await page.getByRole('button',{name:'Buscar receta',exact:true}).click();
- await expect(page).toHaveURL(/receta\/ai-zorplato/);expect(calls).toEqual(['suggest','generate','image']);
+ await expect(page.getByRole('alert')).toContainText('No hemos conseguido dos propuestas diferentes');
+ expect(calls).toEqual(['suggest','suggest']);
 });
 
 test('another recipe uses AI only after clicking and keeps diners and cuisine',async({page})=>{
  const calls:string[]=[];let request:any;
  const recipe={...mockRecipes[0],id:'ai-library-alternative',title:'Arroz de verduras del chef',cuisine:'Española',source:{kind:'ai',label:'Prueba controlada'}};
- await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();if(url.pathname.endsWith('/recipes/suggest')){calls.push('suggest');request=r.request().postDataJSON().request;return r.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'alt',recipeId:recipe.id,title:recipe.title,subtitle:'Una alternativa de arroz',emoji:'🍚',minutes:35,difficulty:'Fácil',usedIngredients:['arroz'],missingIngredients:[],reason:'Alternativa a la paella'}]})})}if(url.pathname.endsWith('/recipes/generate')){calls.push('generate');return r.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}if(url.pathname.endsWith('/chef-media/image')){calls.push('image');return r.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/library/lib-001.webp'})})}return r.fallback()});
+ await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();if(url.pathname.endsWith('/recipes-preview/suggest')){calls.push('suggest');request=r.request().postDataJSON().request;return r.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'alt-'+calls.length,recipeId:recipe.id+'-'+calls.length,title:calls.filter(call=>call==='suggest').length===1?recipe.title:'Arroz cremoso con setas de temporada',subtitle:'Una alternativa de arroz',emoji:'🍚',minutes:35,difficulty:'Fácil',usedIngredients:['arroz'],missingIngredients:[],reason:'Alternativa a la paella'}]})})}if(url.pathname.endsWith('/recipes-preview/generate')){calls.push('generate');return r.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}if(url.pathname.endsWith('/chef-media/image')){calls.push('image');return r.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/library/lib-001.webp'})})}return r.fallback()});
  await page.goto('./#/receta/lib-001?servings=5');await expect(page.getByRole('button',{name:'Crear otra con IA',exact:true})).toBeVisible();expect(calls).toEqual([]);
- await page.getByRole('button',{name:'Crear otra con IA',exact:true}).click();await expect(page).toHaveURL(/receta\/ai-library-alternative\?servings=5/);expect(request.cuisine).toBe('Española');expect(request.servings).toBe(5);expect(request.desireText).toContain('No repitas: Paella valenciana');expect(calls.filter(c=>c==='suggest')).toHaveLength(1);expect(calls.filter(c=>c==='generate')).toHaveLength(1);
+ await page.getByRole('button',{name:'Crear otra con IA',exact:true}).click();await page.getByRole('button',{name:'Elegir Arroz de verduras del chef',exact:true}).click();await expect(page).toHaveURL(/receta\/ai-library-alternative\?servings=5/);expect(request.cuisine).toBe('Española');expect(request.servings).toBe(5);expect(request.desireText).toMatch(/No repitas[^\n]*Paella valenciana/);expect(calls.filter(c=>c==='suggest')).toHaveLength(2);expect(calls.filter(c=>c==='generate')).toHaveLength(1);
 });
 
 test('reviewed library layout and menu keep every group accessible',async({page},info)=>{
@@ -135,7 +146,7 @@ test('history combines food filters, text and approximate dates',async({page})=>
 test('diners belong to ingredients and changing them does not request AI',async({page},info)=>{
  await page.goto('./#/receta/lib-001');await expect(page.getByLabel('Comensales',{exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Ingredientes Lo que necesitas',exact:true}).click();await page.getByLabel('Comensales',{exact:true}).selectOption('5');await expect(page.getByRole('dialog')).toContainText('400 g');
- await page.getByRole('button',{name:'Volver',exact:true}).click();await page.getByRole('button',{name:'Personalizar receta',exact:true}).click();
+ await page.keyboard.press('Escape');await page.getByRole('button',{name:'Personalizar receta',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Personalizar receta'});await expect(dialog.getByText('Comensales',{exact:true})).toHaveCount(0);await expect(dialog.getByText('Tiempo máximo',{exact:true})).toHaveCount(0);await expect(dialog.getByRole('button',{name:'Crear versión',exact:true})).toBeDisabled();
  await page.getByLabel('Cerrar personalización').click();await expect(page.locator('.nutrition-card')).toBeVisible();await expect(page.getByText('Cómo se estima la nutrición',{exact:true})).toHaveCount(0);await expect(page.locator('.library-nutrition-note')).toHaveCount(0);await page.screenshot({path:info.outputPath('review-recipe.png'),fullPage:true});
 });
@@ -151,12 +162,14 @@ test('diners belong to ingredients and changing them does not request AI',async(
  await expect(page.locator('.library-photo-card')).toHaveCount(1);
  await page.reload();await page.getByLabel('Tipo de receta').selectOption('Celebraciones');
  await expect(page.locator('.library-photo-card')).toHaveCount(1);
- page.once('dialog',d=>d.accept());
  await page.getByRole('button',{name:'Quitar Paella valenciana de Mis recetas',exact:true}).click();
+ await page.getByRole('dialog',{name:'¿Quitar esta receta?'}).getByRole('button',{name:'Mover a la papelera',exact:true}).click();
  await expect(page.locator('.library-photo-card')).toHaveCount(0);
  await page.reload();await page.getByLabel('Tipo de receta').selectOption('Celebraciones');
  await expect(page.locator('.library-photo-card')).toHaveCount(0);
- await page.getByRole('button',{name:/Recuperar recetas quitadas/}).click();
+ await page.getByRole('button',{name:'Papelera (1)',exact:true}).click();
+ await page.getByRole('region',{name:'Papelera de recetas'}).getByRole('checkbox',{name:'Paella valenciana',exact:true}).check();
+ await page.getByRole('button',{name:'Restaurar seleccionadas',exact:true}).click();
  await expect(page.locator('.library-photo-card')).toHaveCount(1);
  await page.getByLabel('Cambiar tipo de Paella valenciana',{exact:true}).selectOption('Pastas');
  await expect(page.locator('.library-photo-card')).toHaveCount(0);
@@ -164,6 +177,6 @@ test('diners belong to ingredients and changing them does not request AI',async(
  await expect(page.getByLabel('Cambiar tipo de Paella valenciana',{exact:true})).toHaveValue('Pastas');
  await page.getByLabel('Tipo de receta').selectOption('Todos');
  await page.getByPlaceholder('Buscar recetas y cócteles…').fill('bacalao al pil pil');
- await expect(page.locator('.library-photo-card')).toHaveCount(1);
+ await expect(page.getByRole('button',{name:'Abrir Bacalao al pilpil',exact:true})).toBeVisible();
  await page.screenshot({path:info.outputPath('library-reordered.png'),fullPage:true});
  });

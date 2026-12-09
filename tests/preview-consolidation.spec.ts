@@ -41,7 +41,8 @@ test('technique detail restores filters, reloads and returns from subpanel',asyn
  await expect(page.locator('.technique-photo-card')).toHaveCount(2);
 });
 test('techniques and tips switch without a back-button loop',async({page},info)=>{
- await page.goto('./#/tecnicas');
+ await page.goto('./');
+ await page.locator('.alm-quick-grid').getByRole('button',{name:'Técnicas',exact:true}).click();
  await page.getByRole('link',{name:'Tips',exact:true}).click();
  await expect(page.locator('.tip-review-card')).toHaveCount(150);
  await expect(page.getByLabel('Filtrar tips por categoría').locator('option')).toHaveCount(15);
@@ -51,7 +52,7 @@ test('techniques and tips switch without a back-button loop',async({page},info)=
  await page.reload();await page.getByLabel('Buscar tip').fill('TIP-001');
  await expect(page.getByRole('button',{name:'Me interesa',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.screenshot({path:info.outputPath('tip.png'),fullPage:true});
- await page.getByRole('button',{name:'Volver',exact:true}).click();
+ await page.getByRole('link',{name:'Técnicas',exact:true}).click();
  await expect(page).toHaveURL(/#\/tecnicas$/);
  await page.getByRole('button',{name:'Volver',exact:true}).click();
  await expect(page.locator('.alm-quick-grid')).toBeVisible();
@@ -67,7 +68,7 @@ test('optional manual timer and cooking step survive technique round trip',async
  const backBox=await page.locator('.cook-return-recipe').boundingBox();
  const brandBox=await page.locator('.cook-header>.brand-mark').boundingBox();
  expect(backBox!.x+backBox!.width).toBeLessThanOrEqual(brandBox!.x);
- await expect(page.getByRole('button',{name:'Volver',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Volver',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Abrir temporizador',exact:true}).click();
  await expect(page.getByLabel('Minutos del temporizador')).toBeVisible();
  await page.getByLabel('Minutos del temporizador').fill('3');
@@ -95,12 +96,12 @@ test('every technique step exposes an editable timer',async({page})=>{
  await expect(page.getByLabel('Segundos del temporizador')).toBeVisible();
 });
 
-test('proposal route is retired and entry points search the library',async({page})=>{
+test('entry points are available and a direct proposal link asks for a request',async({page})=>{
  await page.goto('./#/antojo');
  await expect(page.getByRole('button',{name:'Buscar receta',exact:true})).toBeVisible();
  await page.goto('./#/cocina-despensa');
  await expect(page.getByRole('heading',{name:'Abre la despensa',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Generar receta',exact:true})).toBeVisible();
  await page.goto('./#/propuestas');
- await expect(page).toHaveURL(/#\/$/);
+ await expect(page.getByRole('alert')).toContainText('No hay una petición activa');
 });
