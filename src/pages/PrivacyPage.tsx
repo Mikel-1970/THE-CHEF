@@ -25,7 +25,7 @@ export function PrivacyPage() {
           <aside className="privacy-pending" aria-labelledby="privacy-registration-title">
             <h2 id="privacy-registration-title">Registro temporalmente pausado</h2>
             <p>El formulario de nuevas cuentas está desactivado. Si ya tienes cuenta, puedes iniciar sesión o recuperar el acceso.</p>
-            {!ready && <p>Antes de reabrir el registro, confirmaremos el responsable y su contacto, las bases de cada tratamiento, la conservación y las garantías de los proveedores. Esta página explica el funcionamiento actual; esos datos legales todavía no están aprobados.</p>}
+            {!ready && <p>El aviso está en revisión. Consulta el apartado Responsable y contacto para ejercer tus derechos. Estamos completando las bases de cada tratamiento, los plazos de conservación y las garantías aplicables a los proveedores.</p>}
             {ready && <p>Publicar la información de privacidad no abre automáticamente las altas. La reapertura requiere confirmar también las condiciones de uso y el acceso al servicio.</p>}
           </aside>
         )}
