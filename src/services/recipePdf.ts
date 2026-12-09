@@ -23,7 +23,10 @@ function sizePhoto(image:HTMLImageElement,maxWidth:number,maxHeight:number){
 /** Render with the app's fonts, colours and cards; paginate whole blocks before rasterising. */
 export async function prepareRecipePdf(recipe:Recipe,servings:number,options:PdfOptions={}):Promise<File>{
  const ownedUrls:string[]=[];
- const host=element('div','recipe-export-host');document.body.append(host);
+ const host=element('div','recipe-export-host');
+ host.setAttribute('aria-hidden','true');
+ host.inert=true;
+ document.body.append(host);
  try{
   await Promise.all([document.fonts.load('400 16px "DM Sans"'),document.fonts.load('700 16px "DM Sans"'),document.fonts.load('700 27px "Fraunces"'),document.fonts.load('400 16px "Inter"'),document.fonts.load('600 18px "Caveat"')]).catch(()=>undefined);
   await document.fonts.ready;
