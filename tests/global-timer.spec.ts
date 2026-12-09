@@ -8,7 +8,7 @@ test.beforeEach(async({page})=>{
 });
 async function start(page:any,seconds=20){await page.getByRole('button',{name:'Abrir temporizador',exact:true}).click();await page.getByLabel('Minutos del temporizador').fill('0');await page.getByLabel('Segundos del temporizador').fill(String(seconds));await page.getByRole('button',{name:'Iniciar',exact:true}).click();await expect(page.locator('.global-timer')).toBeVisible();}
 test('recipe timer survives steps, routes and reload; pause and resume remain global',async({page})=>{
- await page.goto('./#/cocinar/arroz-pollo-calabacin');await page.clock.install();await start(page);
+ await page.goto('./#/cocinar/arroz-pollo-calabacin');await page.clock.install();await page.clock.pauseAt(new Date(Date.now()+1000));await start(page);
  await page.getByRole('button',{name:/Siguiente/}).click();await page.clock.runFor(3000);await expect(page.locator('.global-timer-summary')).toContainText('00:17');
  await page.evaluate(()=>{location.hash='/lista-compra'});await page.clock.runFor(2000);await expect(page.locator('.global-timer-summary')).toContainText('00:15');
  await page.reload();await expect(page.locator('.global-timer-summary')).toContainText('00:15');

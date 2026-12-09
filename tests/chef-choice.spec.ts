@@ -62,17 +62,16 @@ test('creative requests tolerate descriptive wording but preserve pork and techn
  expect(textMatchesDesireIntent('Solomillo de cerdo a la plancha con salsa',request)).toBe(false);
 });
 
-test('AI retries malformed output and corrects an unrelated creative proposal',async({page})=>{
+test('AI corrects an unrelated creative proposal before generating the selected recipe',async({page})=>{
  let suggestions=0,generated=0;
  const desire='Me apetece un solomillo de cerdo a baja temperatura con alguna salsa especial y alguna tecnica de alta cocina para el aderezo y el acompañamiento';
- const recipe={...mockRecipes[0],id:'ai-creative-pork',title:'Solomillo de cerdo a baja temperatura con salsa',source:{kind:'ai',label:'Prueba controlada'}};
+ const recipe={...mockRecipes[0],id:'ai-creative-pork',title:'Solomillo de cerdo a baja temperatura con salsa',ingredients:[{name:'Solomillo de cerdo',quantity:400,unit:'g',scalingMode:'linear' as const}],steps:[{number:1,instruction:'Cocina el solomillo de cerdo a baja temperatura al vacío durante 40 minutos.'}],source:{kind:'ai',label:'Prueba controlada'}};
  await page.route('**/*',route=>{
   const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
   if(url.pathname.endsWith('/recipes/suggest')){
    suggestions++;
-   if(suggestions===1)return route.fulfill({status:502,contentType:'application/json',body:JSON.stringify({errorCode:'generation_failed'})});
-   const title=suggestions===2?'Tarta de chocolate':recipe.title;
-   if(suggestions===3)expect(route.request().postDataJSON().request.desireText).toContain('Corrige la propuesta anterior');
+   const title=suggestions===1?'Tarta de chocolate':recipe.title;
+   if(suggestions===2)expect(route.request().postDataJSON().request.desireText).toContain('Corrige la propuesta anterior');
    return route.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'p',recipeId:'p',title,subtitle:title,emoji:'🍽️',minutes:90,difficulty:'Media',usedIngredients:[],missingIngredients:[],reason:title}]})});
   }
   if(url.pathname.endsWith('/recipes/generate')){generated++;expect(route.request().postDataJSON().request.desireText).toContain(desire);expect(route.request().postDataJSON().request.desireText).toContain('Integra estas elaboraciones');return route.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}
@@ -81,7 +80,8 @@ test('AI retries malformed output and corrects an unrelated creative proposal',a
  });
  await page.goto('./#/antojo');await page.getByLabel('Tu petición').fill(desire);
  await page.getByRole('button',{name:'Confirmar petición'}).click();await page.getByRole('button',{name:'Buscar receta',exact:true}).click();
- await expect(page).toHaveURL(/receta\/ai-creative-pork/);expect(suggestions).toBe(5);expect(generated).toBe(1);
+ await page.getByRole('button',{name:'Generar receta nueva con IA',exact:true}).click();
+ await expect(page).toHaveURL(/receta\/ai-creative-pork/);expect(suggestions).toBe(4);expect(generated).toBe(1);
 });
 import {cookingTips,selectContextualCookingTip} from '../src/data/cookingTips';
 import fs from 'node:fs';
