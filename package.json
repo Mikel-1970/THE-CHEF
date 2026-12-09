@@ -4,6 +4,7 @@
   "version": "1.0.0-rc3",
   "type": "module",
   "scripts": {
+    "pretest:preview": "vite build --mode browser-test",
     "test:preview": "playwright test tests/preview-consolidation.spec.ts tests/technique-library.spec.ts tests/step-timer.spec.ts tests/welcome.spec.ts tests/library-grid.spec.ts tests/catalog-share.spec.ts tests/technique-stock.spec.ts tests/shopping-return.spec.ts tests/global-timer.spec.ts tests/chef-choice.spec.ts tests/chef-library.spec.ts tests/review-feedback.spec.ts tests/social-share.spec.ts tests/meal-plan-disabled.spec.ts tests/dish-categories.spec.ts tests/recipe-import.spec.ts tests/photo-video-recipe.spec.ts tests/daily-recipes.spec.ts",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build && node scripts/build-site-worker.mjs",

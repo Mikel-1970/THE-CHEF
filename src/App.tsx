@@ -186,7 +186,8 @@ function AccountContent(){
  useEffect(()=>{const update=()=>setCleanup(getDeviceCleanupProgress());window.addEventListener('alm:device-cleanup-progress',update);return()=>window.removeEventListener('alm:device-cleanup-progress',update)},[]);
  if(cleanup)return <main className="entry-page"><section className="entry-card"><h1>{cleanup.phase==='working'?'Limpiando datos del dispositivo':'Limpieza local incompleta'}</h1><p role={cleanup.phase==='error'?'alert':'status'}>{cleanup.message}</p>{cleanup.phase==='error'&&<button type="button" className="entry-primary" onClick={()=>window.location.reload()}>Volver a abrir la app</button>}</section></main>;
  if(location.pathname==='/privacidad')return <PrivacyPage/>;
- if(!loading&&recovery)return <PasswordRecoveryPage onFinished={finishRecovery}/>;
+ if(loading)return <p role="status">Comprobando tu cuenta…</p>;
+ if(recovery)return <PasswordRecoveryPage onFinished={finishRecovery}/>;
  const accountKey = user?.id ?? 'signed-out';
  return <RegisteredCatalogGate key={accountKey} accountKey={accountKey}><AppProvider key={accountKey}><UiI18n><AppFlow/><GlobalTimer/></UiI18n></AppProvider></RegisteredCatalogGate>;
 }

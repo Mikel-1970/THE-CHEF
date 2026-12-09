@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/browser-account';
 import {inferTechniqueIdsFromText,getTechniquesForRecipe} from '../src/services/techniqueResolver';
 import {mockRecipes} from '../src/data/mockRecipes';
 
@@ -8,14 +8,14 @@ test('ingredients alone do not invent culinary techniques',()=>{
  expect(getTechniquesForRecipe(mockRecipes[0]).length).toBeGreaterThan(0);
 });
 test.beforeEach(async({page})=>{
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.fallback());
  await page.addInitScript(()=>{
-  for(const k of ['chef:auth:session:v1','chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2','chef:home-greeted:v2'])sessionStorage.setItem(k,'1');
+  for(const k of ['chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2','chef:home-greeted:v2'])sessionStorage.setItem(k,'1');
  });
 });
 test('five quick shortcuts and one culinary techniques module in the avatar menu',async({page},info)=>{
  await page.goto('./');
- await expect(page.locator('.alm-quick-grid b')).toHaveText(['Favoritos','Mis recetas','Técnicas','Lista de compra']);
+ await expect(page.locator('.alm-quick-grid b')).toHaveText(['Favoritos','Mis recetas','Técnicas','Lista de compra','Ajustes']);
  await page.screenshot({path:info.outputPath('home.png'),fullPage:true});
  await page.getByRole('button',{name:'Abrir menú',exact:true}).click();
  await expect(page.locator('.chef-menu-grid').getByRole('button',{name:'Técnicas',exact:true})).toHaveCount(1);

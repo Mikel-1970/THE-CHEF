@@ -1,8 +1,8 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/browser-account';
 test.beforeEach(async({page})=>{
- await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.fallback());
  await page.addInitScript(()=>{
-  for(const k of ['chef:auth:session:v1','chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2','chef:home-greeted:v2'])sessionStorage.setItem(k,'1');
+  for(const k of ['chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2','chef:home-greeted:v2'])sessionStorage.setItem(k,'1');
   (window as any).alarmStarts=0;const original=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){(window as any).alarmStarts++;return original.call(this)};
  });
 });
@@ -36,7 +36,7 @@ for(const finishedAlarm of [false,true])test(`finishing recipe clears ${finished
 
 test('recipe back arrow returns to the previous cooking screen',async({page})=>{
  await page.goto('./#/cocinar/lib-097?servings=4');
- await page.getByRole('button',{name:'Volver a receta',exact:true}).click();
+ await page.getByRole('button',{name:'Volver',exact:true}).click();
  await page.getByRole('button',{name:'Volver',exact:true}).click();
  await expect(page).toHaveURL(/#\/cocinar\/lib-097\?servings=4$/);
 });

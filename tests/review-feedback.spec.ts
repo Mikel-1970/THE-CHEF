@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/browser-account';
 import {getMockProposals} from '../src/services/mockRecommendationEngine';
 import {chefLibrary} from '../src/data/library';
 import {normalizeShoppingItem} from '../src/utils/shoppingQuantity';
@@ -15,7 +15,7 @@ test('shopping counts round up without changing mass or volume',()=>{
  for(const unit of ['ud','paquete','lata','bote'])expect(normalizeShoppingItem({id:'x',name:'x',checked:false,unit,quantity:.2}).quantity).toBe(1);
  expect(normalizeShoppingItem({id:'x',name:'x',checked:false,unit:'kg',quantity:.2}).quantity).toBe(.2);
 });
-test.beforeEach(async({page})=>{await page.addInitScript(()=>{for(const key of ['chef:auth:session:v1','chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2'])sessionStorage.setItem(key,'1')});await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());});
+test.beforeEach(async({page})=>{await page.addInitScript(()=>{for(const key of ['chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2'])sessionStorage.setItem(key,'1')});await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.fallback());});
 test('recipe back goes to library then home without a loop',async({page})=>{
  await page.goto('./#/buscar');await page.goto('./#/receta/lib-002');await page.getByRole('button',{name:'Volver',exact:true}).click();await expect(page).toHaveURL(/#\/buscar$/);await page.getByRole('button',{name:'Volver',exact:true}).click();await expect(page).toHaveURL(/#\/$/);
 });

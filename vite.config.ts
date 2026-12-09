@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
+  const browserTest = mode === 'browser-test';
   const isHostedPreview = true;
   const base = '/';
   const buildCommit = env.CF_PAGES_COMMIT_SHA || env.GITHUB_SHA || '';
@@ -11,8 +12,18 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    build: browserTest ? {
+      outDir: 'dist-browser-test',
+      rollupOptions: { input: ['index.html', 'tests/fixtures/social-share.html'] },
+    } : undefined,
     server: { allowedHosts: ['terminal.local'] },
     define: {
+      ...(browserTest ? {
+        'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://browser-backend.example.test'),
+        'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify('browser-test-public-key'),
+        'import.meta.env.VITE_RECIPE_API_URL': JSON.stringify('https://browser-backend.example.test/functions/v1'),
+        'import.meta.env.VITE_RECIPE_API_KEY': JSON.stringify('browser-test-public-key'),
+      } : {}),
       __PRIVATE_PREVIEW__: JSON.stringify(isHostedPreview),
       __BUILD_COMMIT__: JSON.stringify(buildCommit),
       __BUILD_BRANCH__: JSON.stringify(buildBranch)

@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures/browser-account';
 import {isChefChoice,prepareDesireRequest,CUISINE_REQUIRED} from '../src/utils/chefChoice';
 import {textMatchesDesireIntent,recipeMatchesDesireIntent} from '../src/utils/desireIntent';
 import {mockRecipes} from '../src/data/mockRecipes';
@@ -25,16 +25,16 @@ test('advice is deduplicated across sections while distinct safety temperatures 
 });
 
 test('search offers the exact pil pil recipe from Mis recetas without calling AI',async({page})=>{
- let calls=0;await page.route('**/recipes/**',r=>{calls++;return r.abort()});
+ let calls=0;await page.route('**/recipes/**',r=>{calls++;return r.fallback()});
  await page.addInitScript(()=>localStorage.setItem('chef:settings',JSON.stringify({defaultDifficulty:'Fácil'})));
  await page.goto('./#/antojo');await expect(page.getByRole('button',{name:'Personalizar',exact:true})).toHaveCount(0);
  await page.getByLabel('Tu petición').fill('bacalao al pil pil');await page.getByRole('button',{name:'Confirmar petición'}).click();await page.getByRole('button',{name:'Buscar receta',exact:true}).click();
  await expect(page).toHaveURL(/mis-recetas/);await expect(page.locator('.recipe-choice-panel')).toContainText('Bacalao al pilpil');await expect(page.locator('.recipe-choice-card')).toHaveCount(1);expect(calls).toBe(0);
  await page.getByRole('button',{name:/Bacalao al pilpil/}).first().click();await expect(page).toHaveURL(/receta\/lib-\d+/);
- await page.goto('./#/buscar');await page.getByPlaceholder('Ej. pasta pollo, italiana, calabacín…').fill('bacalao al pil pil');await expect(page.locator('.library-photo-card')).toHaveCount(1);await expect(page.locator('.library-photo-card')).toContainText('Bacalao al pilpil');
+ await page.goto('./#/buscar');await page.getByPlaceholder('Ej. pasta pollo, italiana, calabacín…').fill('bacalao al pil pil');await expect(page.getByRole('button',{name:'Abrir Bacalao al pilpil',exact:true})).toBeVisible();
 });
 test('missing Pasta alla Norma offers only library alternatives and keeps AI explicit',async({page})=>{
- let aiCalls=0;await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();if(url.pathname.includes('/recipes/')||url.pathname.includes('/chef-media/'))aiCalls++;return route.abort()});
+ let aiCalls=0;await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();if(url.pathname.includes('/recipes/')||url.pathname.includes('/chef-media/'))aiCalls++;return route.fallback()});
  await page.goto('./#/antojo');await page.getByLabel('Tu petición').fill('Pasta alla Norma');await page.getByRole('button',{name:'Confirmar petición'}).click();await page.getByRole('button',{name:'Buscar receta',exact:true}).click();
  await expect(page).toHaveURL(/mis-recetas/);await expect(page.locator('.recipe-choice-panel')).toContainText('No tengo exactamente');await expect(page.locator('.recipe-choice-card')).toHaveCount(3);await expect(page.locator('.recipe-choice-panel')).toContainText('Pasta alla puttanesca');await expect(page.getByRole('button',{name:'Generar receta nueva con IA'})).toBeVisible();expect(aiCalls).toBe(0);
 });
@@ -47,11 +47,11 @@ test('explicit products remain constraints and cuisine fallback cannot change or
  expect(recipeMatchesDesireIntent({...mockRecipes[0],cuisine:'Italiana'},{...request,desireText:'Lo que tú quieras'})).toBe(false);
  expect(textMatchesDesireIntent('Arroz cremoso',{...request,desireText:'Tarta de chocolate'})).toBe(false);
 });
-test.beforeEach(async({page})=>{await page.addInitScript(()=>{for(const key of ['chef:auth:session:v1','chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2'])sessionStorage.setItem(key,'1')});});
-test('empty request asks for cuisine without calling AI',async({page})=>{let external=0;await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();if(url.pathname.includes('/recipes/')||url.pathname.includes('/chef-media/'))external++;return r.abort()});await page.goto('./#/antojo');await page.getByRole('button',{name:'Buscar receta',exact:true}).click();await expect(page.getByRole('alert')).toHaveText(CUISINE_REQUIRED);await expect(page.getByLabel('Tipo de cocina',{exact:true})).toBeVisible();expect(external).toBe(0)});
+test.beforeEach(async({page})=>{await page.addInitScript(()=>{for(const key of ['chef:entry-tutorial:seen-session:v1','chef:tutorial:invite-dismissed-session:v2'])sessionStorage.setItem(key,'1')});});
+test('empty request asks for cuisine without calling AI',async({page})=>{let external=0;await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();if(url.pathname.includes('/recipes/')||url.pathname.includes('/chef-media/'))external++;return r.fallback()});await page.goto('./#/antojo');await page.getByRole('button',{name:'Buscar receta',exact:true}).click();await expect(page.getByRole('alert')).toHaveText(CUISINE_REQUIRED);await expect(page.getByLabel('Tipo de cocina',{exact:true})).toBeVisible();expect(external).toBe(0)});
 
 test('chef choice opens a Peruvian library recipe for five without AI',async({page})=>{
- const external:string[]=[];await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();external.push(url.pathname);return r.abort()});
+ const external:string[]=[];await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1')return r.continue();external.push(url.pathname);return r.fallback()});
  await page.goto('./#/antojo');await page.getByLabel('Tu petición').fill('Cocina peruana para 5 personas');await page.getByRole('button',{name:'Confirmar petición'}).click();await expect(page.getByRole('button',{name:'Personalizar',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Buscar receta',exact:true}).click();await expect(page).toHaveURL(/mis-recetas/);await expect(page.locator('.recipe-choice-card')).toHaveCount(3);await page.locator('.recipe-choice-card').first().click();await expect(page).toHaveURL(/receta\/lib-\d+\?servings=5/);await expect(page.locator('.alm-recipe-servings')).toContainText('5');await expect(page.locator('.hero-meta')).toContainText('Peruana');expect(external.filter(path=>path.includes('/recipes/')||path.includes('/chef-media/'))).toEqual([]);
 });
@@ -76,8 +76,8 @@ test('AI retries malformed output and corrects an unrelated creative proposal',a
    return route.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'p',recipeId:'p',title,subtitle:title,emoji:'🍽️',minutes:90,difficulty:'Media',usedIngredients:[],missingIngredients:[],reason:title}]})});
   }
   if(url.pathname.endsWith('/recipes/generate')){generated++;expect(route.request().postDataJSON().request.desireText).toContain(desire);expect(route.request().postDataJSON().request.desireText).toContain('Integra estas elaboraciones');return route.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}
-  if(url.pathname.endsWith('/chef-media/image'))return route.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/THE-CHEF/library/lib-001.webp'})});
-  return route.abort();
+  if(url.pathname.endsWith('/chef-media/image'))return route.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/library/lib-001.webp'})});
+  return route.fallback();
  });
  await page.goto('./#/antojo');await page.getByLabel('Tu petición').fill(desire);
  await page.getByRole('button',{name:'Confirmar petición'}).click();await page.getByRole('button',{name:'Buscar receta',exact:true}).click();

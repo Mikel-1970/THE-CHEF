@@ -3,6 +3,7 @@ work/
 test-results/
 playwright-report/
 dist/
+dist-browser-test/
 *.tsbuildinfo
 .DS_Store
 *.local
