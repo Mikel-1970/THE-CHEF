@@ -1,0 +1,8 @@
+import type {Recipe} from '../domain/types';
+export type ImportDuplicate={recipe:Recipe;reason:string};
+const clean=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const words=(value:string)=>new Set(clean(value).split(' ').filter(w=>w.length>2&&!['con','sin','para','una','del','las','los','receta','tradicional','casera'].includes(w)));
+export function findImportDuplicates(source:{title?:string;text:string},recipes:Recipe[]):ImportDuplicate[]{
+ const title=clean(source.title||''),body=` ${clean(source.text)} `,tokens=words(source.title||'');
+ return recipes.map(recipe=>{const other=clean(recipe.title),otherTokens=words(recipe.title);const shared=[...tokens].filter(t=>otherTokens.has(t)).length;const union=new Set([...tokens,...otherTokens]).size;const titleMatch=title===other||(otherTokens.size>=2&&body.includes(` ${other} `));const similar=shared>=2&&union>0&&shared/union>=.6;const ingredients=recipe.ingredients.map(i=>words(i.name)).filter(parts=>parts.size>0&&![...parts].every(w=>['sal','agua','aceite','oliva','pimienta'].includes(w)));const ingredientMatch=ingredients.length>=3&&shared>=1&&ingredients.filter(parts=>[...parts].filter(w=>body.includes(' '+w+' ')).length/parts.size>=.6).length/ingredients.length>=.8;return {recipe,score:titleMatch?2:similar||ingredientMatch?1:0,reason:titleMatch?'Mismo nombre en la fuente':similar?'Nombre muy parecido':'Ingredientes principales muy parecidos'};}).filter(match=>match.score>0).sort((a,b)=>b.score-a.score||a.recipe.title.localeCompare(b.recipe.title,'es')).slice(0,5).map(({recipe,reason})=>({recipe,reason}));
+}

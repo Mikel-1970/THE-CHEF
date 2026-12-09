@@ -1,3 +1,4 @@
+import {paidAiFetch} from './paidAccess';
 import type {
   CookingRequest,
   Difficulty,
@@ -43,7 +44,7 @@ async function requestRecipes(path: string, body: unknown): Promise<Recipe[]> {
   const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await paidAiFetch(`${API_URL}${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

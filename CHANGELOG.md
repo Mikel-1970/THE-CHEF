@@ -1,3 +1,7 @@
+# 1.0.0-rc3 · 2026-10-27
+
+Bloqueo de toda IA sin pago verificado, cuota atómica y protección de rutas antiguas; aislamiento de cuenta y guardado con revisión; encuesta sin desbloqueos repetidos; recuperación de contraseña; dependencias actualizadas y nutrición no verificada marcada no disponible. Cobros deshabilitados: falta aprobar oferta y conectar la pasarela. Ver docs/MONETIZATION_LAUNCH_2026-10-27.md.
+
 # Changelog
 
 ## V0.5.0 — IA estable + cierre de la V1 para prueba

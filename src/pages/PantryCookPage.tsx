@@ -1,89 +1,74 @@
-import { Check, ChevronDown, ChevronUp, Clock3, Mic, MicOff, Sparkles, Star, UsersRound, X } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { CATALOG_EMPTY } from '../services/hybridRecommendationEngine';
+import { Check, ImagePlus, Mic, MicOff, X } from 'lucide-react';
+import { AlmIcon } from '../components/AlmIcon';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { AppShell } from '../components/AppShell';
 import { ChefLoadingOverlay } from '../components/ChefLoadingOverlay';
-import { Chip } from '../components/Chip';
-import { CuisineSelect } from '../components/CuisineSelect';
-import { NumberStepper } from '../components/NumberStepper';
+import { CookingOptions, cookingRequestOptions, useCookingOptions } from '../components/CookingOptions';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { TopBar } from '../components/TopBar';
-import { RECIPE_STYLES } from '../data/cookingOptions';
-import type { CookingRequest, Difficulty, IngredientInput } from '../domain/types';
+import { AlmPageHeader } from '../components/AlmPageHeader';
+import type { CookingRequest, IngredientInput } from '../domain/types';
 import { useAiDictation } from '../hooks/useAiDictation';
-import { getHybridProposals } from '../services/hybridRecommendationEngine';
+import { generateDirectRecipe } from '../services/directRecipeGateway';
+import { identifyPantryPhoto } from '../services/pantryPhotoGateway';
 import { parseIngredientInput } from '../utils/ingredientInput';
-import { groupPantry } from '../utils/pantryCategories';
 import '../voice-input.css';
-
-const difficulties: Difficulty[] = ['Fácil', 'Media', 'Avanzada'];
+import '../pantry-cook.css';
+const normalize=(s:string)=>s.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 
 export function PantryCookPage() {
-  const navigate = useNavigate();
-  const { settings, currentRequest, updateSettings, setSearch } = useApp();
-  const previous = currentRequest?.mode === 'pantry' && !currentRequest.desireText ? currentRequest : undefined;
-  const pantry = settings.pantryStock ?? [];
-  const [selected, setSelected] = useState<Set<string>>(() => new Set((previous?.pantryIngredients ?? []).map(item => normalize(item.name))));
-  const [draft, setDraft] = useState('');
-  const [servings, setServings] = useState(previous?.servings ?? settings.defaultServings);
-  const [maxMinutes, setMaxMinutes] = useState(previous?.maxMinutes ?? 60);
-  const [advanced, setAdvanced] = useState(Boolean(previous?.style || previous?.cuisine || previous?.difficulty));
-  const [style, setStyle] = useState<string | undefined>(previous?.style);
-  const [cuisine, setCuisine] = useState<string | undefined>(previous?.cuisine);
-  const [difficulty, setDifficulty] = useState<Difficulty | undefined>(previous?.difficulty ?? settings.defaultDifficulty);
-  const [isSearching, setIsSearching] = useState(false);
-  const voice = useAiDictation(transcript => setDraft(current => appendDictation(current, transcript)));
-  const groupedPantry = useMemo(() => groupPantry(pantry), [pantry]);
+ const navigate=useNavigate();const {settings,currentRequest,setSearch}=useApp();
+ const previous=currentRequest?.mode==='pantry'?currentRequest:undefined;
+ const options=useCookingOptions(settings,previous);
+ const [items,setItems]=useState<IngredientInput[]>(()=>previous?.pantryIngredients??[]);
+ const [draft,setDraft]=useState('');const [photo,setPhoto]=useState<string>();
+ const [candidates,setCandidates]=useState<{name:string;checked:boolean}[]>([]);
+ const [analysing,setAnalysing]=useState(false),[searching,setSearching]=useState(false),[error,setError]=useState('');
+ const photoRun=useRef(0),ignoreVoice=useRef(false);
+ useEffect(()=>()=>{photoRun.current++},[]);
+ const voice=useAiDictation(t=>{if(ignoreVoice.current){ignoreVoice.current=false;return}setDraft(c=>c.trim()?`${c}, ${t}`:t)});
+ const addItems=(nextItems:IngredientInput[])=>{
+  setItems(current=>{const merged=[...current];for(const item of nextItems){if(!item.name.trim())continue;const index=merged.findIndex(i=>normalize(i.name)===normalize(item.name));if(index<0)merged.push({...item,priority:true});else merged[index]={...merged[index],...item,priority:true};}return merged});
+ };
+ const addManual=(e:FormEvent)=>{e.preventDefault();if(voice.isListening||voice.isTranscribing)return;const parsed=draft.split(/[,;\n]+|\s+y\s+/i).map(s=>parseIngredientInput(s.trim())).filter(i=>i.name);addItems(parsed);setDraft('')};
+ const removeItem=(name:string)=>setItems(current=>current.filter(item=>normalize(item.name)!==normalize(name)));
+ const analyse=async(file?:File)=>{
+  if(!file||analysing)return;const run=++photoRun.current;setAnalysing(true);setError('');setCandidates([]);setPhoto(undefined);
+  try{const result=await identifyPantryPhoto(file);if(run!==photoRun.current)return;setPhoto(result.previewUrl);setCandidates(result.ingredients.map(name=>({name,checked:true})));if(!result.ingredients.length)setError('No veo alimentos con suficiente claridad. Prueba otra foto o añádelos a mano.')}
+  catch(e){if(run===photoRun.current)setError(e instanceof Error?e.message:'No se ha podido analizar la foto.')}
+  finally{if(run===photoRun.current)setAnalysing(false)}
+ };
+ const confirmPhoto=()=>{
+  const confirmed=candidates.filter(i=>i.checked&&i.name.trim()).map(i=>({name:i.name.trim(),priority:true}));
+  if(!confirmed.length)return;
+  addItems(confirmed);setCandidates([]);setPhoto(undefined);
+ };
+ const search=async(forceAi=false)=>{
+  if(!items.length||searching||analysing)return;setSearching(true);setError('');
+  const request:CookingRequest={mode:'pantry',generationMode:forceAi?'ai':'catalog',...cookingRequestOptions(options.value),pantryIngredients:items.map(i=>({...i,priority:true})),pantryBasics:settings.pantryBasics,pantryPolicy:'prioritize',aiPreference:settings.aiPreference};
+  try{if(forceAi){navigate('/propuestas',{state:{request}});return;}let result;try{result=await generateDirectRecipe(request)}catch(e){if(settings.autoAiFallback!==false&&e instanceof Error&&e.message===CATALOG_EMPTY){navigate('/propuestas',{state:{request:{...request,generationMode:'ai'}}});return;}else throw e;}setSearch(request,[result.proposal]);navigate(`/receta/${result.recipe.id}?servings=${request.servings}`)}
+  catch(e){setError(e instanceof Error?e.message:'No se ha podido preparar la receta.')}
+  finally{setSearching(false)}
+ };
+ return <AppShell><ChefLoadingOverlay active={searching} title="Preparando tu receta" messages={['Buscando en Mis recetas…','Preparando la receta completa…','Revisando cantidades y elaboración…','Preparando la imagen…']}/><AlmPageHeader eyebrow="COCINA CON LO QUE TIENES" title="Abre la despensa" subtitle="Escribe los ingredientes que tienes o haz una foto. Primero buscaremos en Mis recetas y, si no hay encaje, crearemos una nueva con IA." accent="Lo bueno también se cocina con lo que tienes"/>
+  <div className="page-content pantry-cook-visual">
+   <p className="visual-hint">Añade los ingredientes con los que quieres cocinar.</p>
+   <div className="pantry-photo-actions">
+    <label><AlmIcon name="camera" size={22}/><strong>Hacer foto</strong><input aria-label="Fotografiar ingredientes" type="file" accept="image/*" capture="environment" disabled={analysing} onChange={e=>{void analyse(e.target.files?.[0]);e.target.value=''}}/></label>
+    <label><ImagePlus/><strong>Subir foto</strong><input aria-label="Subir foto de ingredientes" type="file" accept="image/*" disabled={analysing} onChange={e=>{void analyse(e.target.files?.[0]);e.target.value=''}}/></label>
+   </div>
+   {analysing&&<p role="status">Identificando ingredientes…</p>}
+   {photo&&candidates.length>0&&<section className="pantry-photo-review" aria-label="Revisar ingredientes de la foto"><img src={photo} alt="Ingredientes fotografiados"/><h2>Confirma lo que ves</h2>{candidates.map((item,index)=><div className="pantry-review-row" key={index}><input type="checkbox" aria-label={`Usar ingrediente ${index+1}`} checked={item.checked} onChange={e=>setCandidates(v=>v.map((x,i)=>i===index?{...x,checked:e.target.checked}:x))}/><input aria-label={`Ingrediente detectado ${index+1}`} value={item.name} onChange={e=>setCandidates(v=>v.map((x,i)=>i===index?{...x,name:e.target.value}:x))}/></div>)}<div className="pantry-review-actions"><button className="secondary-button" onClick={()=>{setCandidates([]);setPhoto(undefined)}}>Descartar</button><button className="secondary-button" disabled={!candidates.some(i=>i.checked&&i.name.trim())} onClick={confirmPhoto}><Check size={18}/>Usar ingredientes</button></div></section>}
+   <form className="ingredient-input pantry-add-input" onSubmit={addManual}><input aria-label="Añadir ingredientes" placeholder="Ej. arroz, pollo, calabacín…" value={draft} onChange={e=>setDraft(e.target.value)}/><button type="button" aria-label="Borrar ingredientes" className="clear-input-button" onClick={()=>{if(voice.isListening){ignoreVoice.current=true;voice.stop()}setDraft('')}} disabled={voice.isTranscribing}><X size={18}/></button><button type="button" className={`voice-button ${voice.isListening?'listening':''}`} aria-label={voice.isListening?'Parar micrófono':'Iniciar micrófono'} disabled={!voice.isSupported||voice.isTranscribing} onClick={()=>{ignoreVoice.current=false;voice.toggle()}}>{voice.isListening?<MicOff size={19}/>:<Mic size={19}/>}</button><button type="submit" className="voice-confirm-button" aria-label="Confirmar ingredientes" disabled={!draft.trim()||voice.isListening||voice.isTranscribing}><Check size={19}/></button></form>
+   {(voice.isListening||voice.isTranscribing)&&<p role="status">{voice.isListening?'Escuchando… pulsa el micrófono para parar.':'Transcribiendo…'}</p>}
+   <div className="pantry-selection-summary" role="status"><strong>{items.length} ingredientes</strong><span>{items.length?items.map(i=>i.name).join(' · '):'Añade ingredientes por texto, voz o foto.'}</span></div>
+   {items.length>0&&<div className="chip-row compact">{items.map(item=><button type="button" className="chip selected" key={normalize(item.name)} onClick={()=>removeItem(item.name)}>{item.name} <X size={13}/></button>)}</div>}
+   <CookingOptions value={options.value} onChange={options.change}/>
 
-  const toggle = (name: string) => setSelected(current => { const next = new Set(current); const key = normalize(name); if (next.has(key)) next.delete(key); else next.add(key); return next; });
-
-  const addIngredient = (event?: FormEvent) => {
-    event?.preventDefault();
-    if (voice.isListening) voice.stop();
-    const entries = splitIngredientEntries(draft);
-    if (!entries.length) return;
-    updateSettings({ pantryStock: mergeIngredientEntries(pantry, entries) });
-    setSelected(current => new Set([...current, ...entries.map(entry => normalize(parseIngredientInput(entry).name)).filter(Boolean)]));
-    setDraft('');
-  };
-
-  const search = async () => {
-    const chosen = pantry.filter(item => selected.has(normalize(item.name))).map(item => ({ ...item, priority: true }));
-    if (!chosen.length || isSearching) return;
-    const request: CookingRequest = { mode: 'pantry', servings, maxMinutes, style, cuisine, difficulty, pantryIngredients: chosen, pantryBasics: settings.pantryBasics, pantryPolicy: 'prioritize' };
-    setIsSearching(true);
-    try { const result = await getHybridProposals(request); setSearch(request, result.proposals.slice(0, 3)); navigate('/propuestas'); }
-    finally { setIsSearching(false); }
-  };
-
-  return (
-    <AppShell>
-      <ChefLoadingOverlay active={isSearching} title="Cocinando con lo que hay" messages={['Buscando la mejor combinación…', 'Ajustando ingredientes…', 'Dando forma a las propuestas…']} />
-      <TopBar eyebrow="COCINA CON LO QUE HAY" title="Elige tus productos" />
-      <div className="page-content nav-safe">
-        <section className="editorial-card olive-intro"><span className="eyebrow">TU DESPENSA</span><h2>¿Qué quieres utilizar?</h2><p>Selecciona los productos prioritarios. Puedes añadir otros sobre la marcha y El Chef tendrá en cuenta tus básicos de despensa.</p></section>
-        <section className="form-section">
-          <div className="section-label"><span>Productos disponibles</span><small>{selected.size} seleccionados</small></div>
-          <div className="pantry-category-list pantry-choice-categories">
-            {groupedPantry.map(([category, items]) => <details className="pantry-category" key={category} open><summary><strong>{category}</strong><span>{items.length}</span></summary><div className="pantry-choice-grid">{items.map(item => { const active = selected.has(normalize(item.name)); return <button type="button" className={active ? 'selected' : ''} aria-pressed={active} onClick={() => toggle(item.name)} key={item.name}><Star size={16} fill={active ? 'currentColor' : 'none'} /><span>{item.name}{item.quantity !== undefined ? ` · ${formatIngredientQuantity(item)}` : ''}</span></button>; })}</div></details>)}
-          </div>
-          {!pantry.length && <div className="pantry-basics-note">Tu despensa está vacía. Añade productos escribiendo o usando el micrófono.</div>}
-          {!!settings.pantryBasics.length && <div className="pantry-basics-note"><strong>Básicos disponibles:</strong> {settings.pantryBasics.join(', ')}.</div>}
-          <form className="ingredient-input pantry-add-input" onSubmit={addIngredient}><input value={draft} onChange={event => setDraft(event.target.value)} placeholder="Añadir otro producto…" /><button type="button" className="clear-input-button" onClick={() => { voice.stop(); setDraft(''); }} disabled={!draft.trim() && !voice.isListening} aria-label="Borrar"><X size={18} /></button><button type="button" className={`voice-button ${voice.isListening ? 'listening' : ''}`} onClick={voice.toggle} disabled={!voice.isSupported || voice.isTranscribing} aria-label={voice.isListening ? 'Detener dictado' : 'Dictar productos'}>{voice.isListening ? <MicOff size={19} /> : <Mic size={19} />}</button><button type="submit" className="voice-confirm-button" disabled={!draft.trim() || voice.isListening || voice.isTranscribing} aria-label="Añadir productos"><Check size={19} /></button></form>
-          {voice.isListening && <div className="voice-status listening"><Mic size={14} /> Escuchando productos…</div>}{voice.isTranscribing && <div className="voice-status listening"><Sparkles size={14} /> Interpretando el dictado…</div>}{voice.error && <div className="voice-status error">{voice.error}</div>}
-        </section>
-        <section className="control-card"><div className="control-row"><div className="control-title"><UsersRound size={19} /><div><strong>Somos</strong><small>Comensales</small></div></div><NumberStepper value={servings} onChange={setServings} /></div><div className="divider" /><div className="control-row"><div className="control-title"><Clock3 size={19} /><div><strong>Tiempo máximo</strong><small>Tiempo total</small></div></div><NumberStepper value={maxMinutes} min={15} max={180} step={5} suffix="min" editable onChange={setMaxMinutes} /></div></section>
-        <button className="advanced-toggle" onClick={() => setAdvanced(value => !value)}><span>Más opciones</span>{advanced ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</button>
-        {advanced && <section className="advanced-panel"><div className="advanced-group"><strong>Estilo</strong><div className="chip-row">{RECIPE_STYLES.map(value => <Chip key={value} selected={style === value} onClick={() => setStyle(style === value ? undefined : value)}>{value}</Chip>)}</div></div><div className="advanced-group"><strong>Tipo de cocina</strong><CuisineSelect value={cuisine} onChange={setCuisine} /></div><div className="advanced-group"><strong>Dificultad máxima</strong><div className="chip-row">{difficulties.map(value => <Chip key={value} selected={difficulty === value} onClick={() => setDifficulty(difficulty === value ? undefined : value)}>{value}</Chip>)}</div></div></section>}
-        <div className="sticky-action"><PrimaryButton onClick={() => void search()} disabled={!selected.size || isSearching}>{isSearching ? 'Buscando propuestas…' : 'Cocinar con estos productos'}</PrimaryButton></div>
-      </div>
-    </AppShell>
-  );
+   {error===CATALOG_EMPTY&&<button className="secondary-button" disabled={searching} onClick={()=>void search(true)}>Crear receta con IA</button>}{(error||voice.error)&&<p className="voice-status error" role="alert">{error||voice.error}</p>}
+   <div className="visual-generate"><PrimaryButton onClick={()=>void search()} disabled={!items.length||searching||analysing||candidates.length>0}>{searching?'Preparando…':'Generar receta'}</PrimaryButton></div>
+  </div>
+ </AppShell>
 }
-
-function mergeIngredientEntries(current: IngredientInput[], entries: string[]) { const next = [...current]; entries.forEach(entry => { const parsed = parseIngredientInput(entry); if (!parsed.name) return; const index = next.findIndex(item => normalize(item.name) === normalize(parsed.name)); if (index >= 0) next[index] = { ...next[index], ...parsed }; else next.push(parsed); }); return next; }
-function splitIngredientEntries(value: string) { return value.replace(/\bademás\b/gi, ',').split(/[,;\n]+|\s+(?:y|e)\s+/i).map(item => item.replace(/^[.\-–—\s]+|[.\s]+$/g, '').trim()).filter(Boolean); }
-function appendDictation(current: string, transcript: string) { const base = current.trimEnd(); const clean = transcript.trim(); return base ? `${base}, ${clean}` : clean; }
-function formatIngredientQuantity(item: IngredientInput) { if (item.quantity === undefined) return ''; const value = Number.isInteger(item.quantity) ? String(item.quantity) : item.quantity.toLocaleString('es-ES', { maximumFractionDigits: 1 }); return `${value}${item.unit ? ` ${item.unit}` : ''}`; }
-function normalize(value: string) { return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }

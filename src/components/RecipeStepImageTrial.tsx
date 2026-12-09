@@ -1,0 +1,20 @@
+import {useEffect,useRef,useState} from 'react';
+import type {Recipe} from '../domain/types';
+import {generateStepImage,getStepImage,STEP_IMAGE_TRIAL_RECIPE} from '../services/recipeStepImages';
+import {mediaOperation} from '../services/mediaOperation';
+import './RecipeStepImageTrial.css';
+export function RecipeStepImageTrial({recipe}:{recipe:Recipe}){
+ const [images,setImages]=useState<Record<number,string>>({}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState('');
+ const controller=useRef<AbortController>(),urls=useRef<string[]>([]);
+ useEffect(()=>{setImages({});setProgress('');setError('');setLoading(true);urls.current=[];if(recipe.id!==STEP_IMAGE_TRIAL_RECIPE){setLoading(false);return;}let disposed=false;void Promise.all(recipe.steps.map(async step=>{const url=await getStepImage(recipe.id,step.number).catch(()=>undefined);if(url){urls.current.push(url);if(!disposed)setImages(current=>({...current,[step.number]:url}));else URL.revokeObjectURL(url);}})).finally(()=>{if(!disposed)setLoading(false)});return()=>{disposed=true;controller.current?.abort(Error('Prueba cancelada.'));urls.current.forEach(url=>URL.revokeObjectURL(url));};},[recipe.id]);
+ if(recipe.id!==STEP_IMAGE_TRIAL_RECIPE)return null;
+ const run=async()=>{if(controller.current)return;const current=new AbortController();controller.current=current;setBusy(true);setError('');try{for(const step of recipe.steps){if(current.signal.aborted)throw current.signal.reason;setProgress(`Preparando imagen del paso ${step.number} de ${recipe.steps.length}…`);const result=await mediaOperation(signal=>generateStepImage(recipe,step,signal),150000,current.signal,'La imagen ha tardado demasiado. Las anteriores se conservan.');urls.current.push(result.url);setImages(existing=>({...existing,[step.number]:result.url}));}setProgress('Ilustraciones preparadas. Disponibles en elaboración y en el PDF.');}catch(err){setError(err instanceof Error?err.message:'La prueba no ha podido completarse. Las imágenes preparadas se conservan.');}finally{controller.current=undefined;setBusy(false);}};
+ return <section className="editorial-card recipe-step-image-trial"><h2>Prueba: imágenes por paso</h2><p>Ilustraciones con IA para los cuatro pasos de Ajoblanco. Coste API orientativo: 0,024 USD más los prompts. Cada imagen nueva consume una generación; se reutilizan las ya preparadas.</p><button type="button" className="secondary-button" disabled={loading||busy||Object.keys(images).length===recipe.steps.length} onClick={()=>void run()}>{loading?'Comprobando imágenes…':Object.keys(images).length===recipe.steps.length?'Imágenes preparadas':'Generar imágenes de los pasos'}</button>{busy&&<button type="button" className="secondary-button" onClick={()=>controller.current?.abort(Error('Prueba cancelada. Las imágenes preparadas se conservan.'))}>Cancelar</button>}{progress&&<p role="status">{progress}</p>}{error&&<p role="alert">{error}</p>}<div className="recipe-step-image-grid">{recipe.steps.map(step=>images[step.number]&&<figure key={step.number}><img src={images[step.number]} alt={`Paso ${step.number}: ${step.instruction}`}/><figcaption><strong>Paso {step.number}</strong> · {step.instruction}</figcaption></figure>)}</div></section>;
+}
+export function CookingStepPhoto({recipeId,number}:{recipeId:string;number:number}){
+ const [image,setImage]=useState<{recipeId:string;number:number;url:string}>();
+ useEffect(()=>{let disposed=false,url:string|undefined;void getStepImage(recipeId,number).then(value=>{if(disposed){if(value)URL.revokeObjectURL(value);return;}url=value;if(value)setImage({recipeId,number,url:value});}).catch(()=>{});return()=>{disposed=true;if(url)URL.revokeObjectURL(url)}},[recipeId,number]);
+ const illustration=image?.recipeId===recipeId&&image.number===number?image.url:undefined;
+ if(!illustration)return null;
+ return <section className="alm-cook-step-image"><img src={illustration} alt={`Elaboración, paso ${number}`}/></section>;
+}

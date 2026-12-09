@@ -1,0 +1,5 @@
+.recipe-photo-choice{margin:16px 0;min-width:0}
+.recipe-photo-choice-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.recipe-photo-choice-actions .secondary-button{font:700 .9rem/1.3 'DM Sans',system-ui,sans-serif;padding:12px 8px;min-height:48px}
+.recipe-photo-choice-actions .secondary-button[aria-pressed=true]{background:var(--forest)!important;color:#fff!important;border-color:var(--forest)!important}
+.recipe-photo-choice-actions button:focus-visible{outline:3px solid var(--forest);outline-offset:3px}

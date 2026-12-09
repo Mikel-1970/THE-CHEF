@@ -1,0 +1,11 @@
+import {loadSource} from './revapp-catalog-fixture.mjs';
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';import{createRequire}from'node:module';
+const recipeTime=loadSource('src/utils/recipeTime.ts');
+const require=createRequire(import.meta.url);let index=0,states=[],action='';const exp={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/components/ImportDuplicateReview.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports:exp,require:n=>n.endsWith('.css')?{}:n.endsWith('/recipeTime')?recipeTime:n==='react'?{useState:v=>{const i=index++;if(!(i in states))states[i]=typeof v==='function'?v():v;return[states[i],x=>states[i]=typeof x==='function'?x(states[i]):x]}}:require(n)});
+const matches=['a','b'].map(id=>({recipe:{id,title:id,ingredients:[],steps:[],baseServings:2,prepMinutes:1,cookMinutes:2},reason:'parecida'}));
+const props={matches,incoming:{title:'Nueva',text:'Fuente'},onAdd:()=>action='both',onDiscard:()=>action='old',onReplace:r=>action=r.id,onReplaceMany:rs=>action=rs.map(r=>r.id).join(',')};
+const render=()=>{index=0;return exp.ImportDuplicateReview(props)},all=n=>Array.isArray(n)?n.flatMap(all):!n||typeof n!=='object'?[]:[n,...(Array.isArray(n.props?.children)?n.props.children:[n.props?.children]).flatMap(all)];
+const boxes=()=>all(render()).filter(n=>n.type==='input'),apply=()=>all(render()).find(n=>n.type==='button').props.onClick();
+apply();assert.equal(action,'both');boxes()[1].props.onChange({target:{checked:false}});apply();assert.equal(action,'a');boxes()[2].props.onChange({target:{checked:false}});apply();assert.equal(action,'a,b');boxes()[0].props.onChange({target:{checked:false}});apply();assert.equal(action,'old');assert.equal(all(render()).filter(n=>n.type==='textarea').length,0);assert(boxes().slice(1).every(n=>n.props.checked&&n.props.disabled));
+console.log('PASS checklist: keep both, replace one/multiple selected old recipes, retain originals without importing, no editing requirement.');

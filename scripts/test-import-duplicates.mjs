@@ -1,0 +1,11 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';
+const exports={};vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/utils/importDuplicates.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports});const find=exports.findImportDuplicates;
+const acelgas={id:'acelgas',title:'Acelgas rehogadas',ingredients:[{name:'acelga'},{name:'patata'},{name:'ajo'},{name:'aceite de oliva'},{name:'sal'}]};const pollo={id:'pollo',title:'Pollo Cordon Bleu',ingredients:[{name:'pollo'},{name:'jamón cocido'},{name:'queso Comté'},{name:'pan rallado'},{name:'sal'}]};const all=[acelgas,pollo];
+assert.equal(find({title:'ACELGAS REHOGADAS',text:''},all)[0].recipe.id,'acelgas');
+assert.equal(find({title:'Texto OCR',text:'ESPAÑOLA. Acelgas rehogadas. Ingredientes: 800 g de acelga.'},all)[0].recipe.id,'acelgas');
+assert.equal(find({title:'Pollo relleno',text:'pollo, jamón cocido, queso Comté, pan rallado'},all)[0].recipe.id,'pollo');
+assert.equal(find({title:'Sopa de marisco',text:'Sal y aceite de oliva'},all).length,0);
+assert.equal(find({title:'Acelgas',text:'800 g de acelga'},all).length,0);
+assert.equal(find({title:'Pollo Cordon Bleu en freidora de aire',text:''},all)[0].recipe.id,'pollo');
+assert.equal(all[0],acelgas);
+console.log('PASS: exact/normalized title, OCR body, different name with matching main ingredients, unrelated recipe and pantry-only exclusions; matching never changes the originals.');

@@ -1,0 +1,31 @@
+import fs from 'node:fs';import vm from 'node:vm';import ts from 'typescript';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {webcrypto} from 'node:crypto';
+const require=createRequire(import.meta.url);
+const transpile=path=>ts.transpileModule(fs.readFileSync(path,'utf8').replace(/import\.meta\.env\.\w+/g,'undefined'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+let generated=0,saved=0,proxy=0,fail=false;const exports={};
+vm.runInNewContext(transpile('src/services/importedImage.ts'),{exports,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{}},AbortSignal,window:{caches:{}},Image:class{naturalWidth=1280;async decode(){if(fail)throw Error('bad')}},fetch:async(url,options)=>{if(url.includes('source-image')){proxy++;assert.equal(JSON.parse(options.body).url,'https://recipe.example/photo.jpg');}return {ok:!fail,blob:async()=>({type:'image/jpeg',size:1024})}},require:name=>name.endsWith('/recipeStepImages')?{prepareNewRecipeSteps:async()=>{}}:name.endsWith('/paidAccess')?{authenticatedHeaders:async()=>({Authorization:'Bearer test'})}:{prepareRecipeImage:async()=>{generated++;return 'blob:generated';},saveRecipeSourcePhoto:async()=>saved++,saveRecipeThumbnail:async()=>{},getRecipeSourcePhoto:async()=> 'blob:stored'}});
+await exports.prepareImportedImage({id:'photo'},'https://recipe.example/photo.jpg');assert.equal(generated,0);assert.equal(saved,1);assert.equal(proxy,1);
+fail=true;await assert.rejects(exports.prepareImportedImage({id:'failed'},'https://recipe.example/photo.jpg'),/original/);assert.equal(generated,0);assert.equal(saved,1);
+fail=false;await exports.prepareImportedImage({id:'photo'},'data:image/jpeg;base64,a');assert.equal(proxy,2);assert.equal(saved,2);assert.equal(generated,0);
+await exports.prepareImportedImage({id:'text'});assert.equal(generated,1);
+// Exercise the actual import page: scanned files import directly without an editing step.
+const states=[];let index=0,ai=0,opened=0;let usedText='';const page={};
+vm.runInNewContext(transpile('src/pages/ImportRecipePage.tsx'),{exports:page,crypto:webcrypto,console,require:name=>{
+ if(name==='react')return {useState:initial=>{const slot=index++;if(!(slot in states))states[slot]=initial;return [states[slot],value=>states[slot]=value]}};
+ if(name==='react/jsx-runtime')return require(name);
+ if(name==='react-router-dom')return {useNavigate:()=>()=>opened++};
+ if(name.includes('/components/'))return {AppShell:'div',AlmPageHeader:'header',ChefLoadingOverlay:'aside',ImportDuplicateReview:'review'};
+ if(name.endsWith('/AppContext'))return {useApp:()=>({savedRecipes:[],favorites:[],toggleSavedRecipe:()=>{}})};
+ if(name.endsWith('/dishCategories'))return {DISH_CATEGORIES:[]};
+ if(name.endsWith('/recipeImport'))return {readRecipeFile:async(file,progress,onOcr)=>{onOcr?.();return 'Acelgas rehogadas. Ingredientes: sal 48 g, acelgas 800 g. Cocer y rehogar.'}};
+ if(name.endsWith('/importDuplicates'))return {findImportDuplicates:()=>[]};
+ if(name.endsWith('/aiProposalGateway'))return {generateAiRecipe:async(request)=>{ai++;usedText=request.desireText;return {id:'new',title:'Acelgas',baseServings:4}}};
+ if(name.endsWith('/importedImage'))return {prepareImportedImage:async()=>{}};
+ if(name.endsWith('/recipeValidator'))return {validateRecipe:()=>({valid:true,errors:[]})};
+ if(name.endsWith('/recipeCatalog'))return {getMyRecipes:()=>[],registerExternalRecipes:r=>r,getRecipeById:()=>({id:'new'}),rememberLibraryRecipe:()=>{},rememberActiveRecipe:()=>{}};
+ return {};
+}});
+const render=()=>{index=0;return page.ImportRecipePage()};
+const all=n=>!n||typeof n!=='object'?[]:[n,...(Array.isArray(n.props?.children)?n.props.children:[n.props?.children]).flatMap(all)];
+all(render()).find(n=>n.type==='input'&&n.props.type==='file').props.onChange({target:{files:[{name:'C0-scan.pdf'}],value:'file'}});await new Promise(r=>setImmediate(r));
+assert.equal(ai,1);assert.equal(opened,1);assert(usedText.includes('sal 48 g'));assert.equal(all(render()).find(n=>n.type==='textarea').props.value,'');
+console.log('PASS original image: reused and checked before save, no paid fallback after failure; OCR files import directly without an editing step and clear the form.');

@@ -53,6 +53,18 @@
 .voice-confirm-button:active { transform: scale(.96); }
 .voice-confirm-button:disabled { opacity: .32; cursor: default; }
 
+.ingredient-input :is(.clear-input-button, .voice-button, .voice-confirm-button) svg,
+.search-box :is(.clear-input-button, .voice-button, .voice-confirm-button) svg {
+  color: currentColor !important;
+  stroke: currentColor !important;
+  opacity: 1;
+}
+
+.ingredient-input :is(.voice-button, .voice-confirm-button):disabled,
+.search-box :is(.voice-button, .voice-confirm-button):disabled {
+  opacity: .58;
+}
+
 .voice-action-stack {
   display: flex;
   flex-direction: column;

@@ -39,7 +39,15 @@
 .recipe-panel-header h2 { margin: 2px 0 0; color: #2f4321; font-family: 'Playfair Display', Georgia, serif; font-size: 1.45rem; }
 .recipe-panel-header button { width: 42px; height: 42px; flex: 0 0 42px; border: 1px solid rgba(63,84,36,.12); border-radius: 50%; background: #fffdf8; color: #405626; display: grid; place-items: center; }
 .recipe-panel-header button:disabled { opacity: .45; }
-.recipe-panel-body { flex: 1 1 0; min-height: 0; overflow-y: scroll; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 18px 18px calc(48px + env(safe-area-inset-bottom)); }
+.recipe-native-dialog { border:0;padding:0;margin:auto;background:transparent;color:inherit;max-width:none;max-height:none;overflow:visible; }
+.recipe-native-dialog[open] { display:flex;align-items:center;justify-content:center;width:100%;height:100dvh; }
+.recipe-native-dialog::backdrop { background:rgba(28,31,24,.42);backdrop-filter:blur(5px); }
+.recipe-native-dialog :focus-visible { outline:3px solid #79502f;outline-offset:3px; }
+[data-theme=dark] .recipe-native-dialog :focus-visible { outline-color:#f4d0a4; }
+.recipe-native-dialog .recipe-panel-sheet { margin:auto; }
+.recipe-nutrition-note { display:block;margin-top:10px;color:#594d3d;line-height:1.5; }
+[data-theme=dark] .recipe-nutrition-note { color:#eee4d5; }
+.recipe-panel-body { flex: 1 1 0; min-height: 0; overflow-y: scroll; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y pinch-zoom; padding: 18px 18px calc(48px + env(safe-area-inset-bottom)); }
 .recipe-panel-end-spacer { height: 72px; flex: 0 0 72px; }
 
 .panel-intro { margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; background: #eef0e3; color: #4a523f; font-size: .83rem; line-height: 1.45; }
@@ -76,3 +84,16 @@
   .recipe-revision-sheet { height: min(84dvh, 760px); max-height: min(84dvh, 760px); }
   .recipe-panel-header { padding: 18px 18px 14px; }
 }
+
+/* Technique library integration */
+.recipe-techniques-inline{margin:14px 0;padding:15px;border:1px solid rgba(64,85,38,.12);border-radius:18px;background:#f7f4e9}
+.recipe-techniques-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:10px}
+.recipe-techniques-heading small{color:#7a806d;font-size:.7rem}
+.recipe-technique-chips{display:flex;flex-wrap:wrap;gap:8px}
+.recipe-technique-chips button{border:1px solid rgba(64,85,38,.16);border-radius:999px;background:#fffdf7;color:#405526;min-height:36px;padding:7px 11px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.76rem;font-weight:800}
+.recipe-technique-chips button:active{transform:translateY(1px)}
+
+.recipe-technique-chips{justify-content:center;gap:10px}
+.recipe-techniques-heading{text-align:center}
+.nutrition-grid{display:flex;flex-wrap:wrap;justify-content:center}
+.nutrition-grid>div{flex:1 1 65px}

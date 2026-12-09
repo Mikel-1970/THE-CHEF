@@ -1,0 +1,1 @@
+.membership-period{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.membership-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.membership-price{display:block;font-size:28px;color:#174b35}.membership-price small{font-size:16px}.membership-grid button:disabled{opacity:.6}

@@ -6,6 +6,7 @@ type InterpretedDesire = {
   cuisine?: string;
   style?: string;
   difficulty?: Difficulty;
+  restrictions?: string[];
 };
 
 const cuisineSignals: Array<{ cuisine: string; signals: string[] }> = [
@@ -35,17 +36,31 @@ export function interpretDesireText(text: string): InterpretedDesire {
   interpreted.cuisine = cuisineSignals.find(item => item.signals.some(signal => normalized.includes(signal)))?.cuisine;
   interpreted.style = parseStyle(normalized);
   interpreted.difficulty = parseDifficulty(normalized);
+  interpreted.restrictions = parseRestrictions(normalized);
 
   return interpreted;
 }
 
 function parseServings(text: string): number | undefined {
+  const words:Record<string,number>={una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12};
+  text=text.replace(/\b(una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b/g,word=>String(words[word]));
   const somos = text.match(/\bsomos\s+(\d{1,2})\b/);
   if (somos) return clamp(Number(somos[1]), 1, 20);
 
-  const para = text.match(/\bpara\s+(\d{1,2})\s*(?:personas?|comensales?)\b/);
+  const para = text.match(/\bpara\s+(\d{1,2})(?:\s*(?:personas?|comensales?))?\b/);
   if (para) return clamp(Number(para[1]), 1, 20);
   return undefined;
+}
+
+function parseRestrictions(text:string):string[]{
+  const restrictions:string[]=[];
+  for(const match of text.matchAll(/\bsin\s+([^,.;\n]+)/g)){
+    const value=match[1].split(/\s+(?:y\s+(?:en|con|para)|con|para|en|menos|maximo)\b/)[0].trim();
+    if(value)restrictions.push('Sin '+value);
+  }
+  if(/\bvegana?\b/.test(text))restrictions.push('Vegana');
+  else if(/\bvegetariana?\b/.test(text))restrictions.push('Vegetariana');
+  return [...new Set(restrictions)];
 }
 
 function parseTime(text: string): number | undefined {
@@ -60,8 +75,11 @@ function parseTime(text: string): number | undefined {
 function parseStyle(text: string): string | undefined {
   if (/(rapida|rapido|poco tiempo|sin complicarme)/.test(text)) return 'Rápida';
   if (/(saludable|ligera|ligero|sana|sano)/.test(text)) return 'Saludable';
-  if (/(casera|casero|tradicional)/.test(text)) return 'Casera';
-  if (/(moderna|moderno|creativa|creativo)/.test(text)) return 'Moderna';
+  if (/(tradicional|de toda la vida)/.test(text)) return 'Tradicional';
+  if (/(casera|casero)/.test(text)) return 'Casera';
+  if (/(moderna|moderno)/.test(text)) return 'Moderna';
+  if (/(creativa|creativo)/.test(text)) return 'Creativa';
+  if (/(alta cocina|gourmet)/.test(text)) return 'Alta cocina';
   return undefined;
 }
 

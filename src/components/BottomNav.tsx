@@ -1,4 +1,4 @@
-import { CookingPot, Home, PackageOpen, Search } from 'lucide-react';
+import { CookingPot, Home, ShoppingBasket, Search } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { ChefAvatar } from './ChefAvatar';
@@ -24,9 +24,9 @@ export function BottomNav() {
         <span className="chef-nav-label">Chef</span>
       </NavLink>
 
-      <NavLink to="/nevera" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-        <PackageOpen size={24} strokeWidth={1.8} />
-        <span>Despensa</span>
+      <NavLink to="/lista-compra" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+        <ShoppingBasket size={24} strokeWidth={1.8} />
+        <span>Compra</span>
       </NavLink>
 
       <NavLink to="/tecnicas" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>

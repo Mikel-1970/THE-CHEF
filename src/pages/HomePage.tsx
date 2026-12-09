@@ -1,67 +1,81 @@
-import { BookOpen, Camera, ChefHat, Clock3, Heart, PackageOpen, ShoppingBasket } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark';
+import { ChevronRight } from 'lucide-react';
+import { AlmIcon } from '../components/AlmIcon';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { AppShell } from '../components/AppShell';
-import '../home-v04.css';
-import '../home-v04-refinements.css';
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { favorites, history } = useApp();
-  const desireImage = `${import.meta.env.BASE_URL}home-desire.webp`;
-  const pantryImage = `${import.meta.env.BASE_URL}home-pantry-v2.png`;
-  const photoRecipeImage = `${import.meta.env.BASE_URL}home-photo-recipe.png`;
+  const { favorites } = useApp();
+  const heroImage=`${import.meta.env.BASE_URL}home-pasta-alla-norma.webp`;
+  const pantryImage=`${import.meta.env.BASE_URL}home-pantry-v2.png`;
+  const photoImage=`${import.meta.env.BASE_URL}home-photo-recipe.png`;
+  const openLibraryCategory=(category:string)=>navigate(`/mis-recetas?category=${encodeURIComponent(category)}`);
+  const specialCategories=[
+    {title:'Alta cocina',subtitle:'Platos especiales y más técnicos',note:'Plato fino,\nlo tengo fichado ♡',image:`${import.meta.env.BASE_URL}library/lib-haute-source-018.webp`},
+    {title:'Postres',subtitle:'Entra directo al apartado dulce',note:'Dulce final,\nsin complicarte ♡',image:`${import.meta.env.BASE_URL}library/lib-066.webp`},
+    {title:'Cócteles',subtitle:'Con o sin alcohol, ya filtrado',note:'Copa lista,\ncon buen gusto ♡',image:`${import.meta.env.BASE_URL}library/lib-151.webp`}
+  ];
 
-  return (
-    <AppShell>
-      <section className="reference-home">
-        <div className="reference-decor reference-decor-right" style={{ backgroundImage: `url(${desireImage})` }} aria-hidden="true" />
+  return <AppShell>
+    <section className="alm-home">
+      <button className="alm-standard-cta" onClick={()=>navigate('/antojo')} aria-label="¿Qué comemos hoy? Abrir modo receta">
+        <img className="alm-standard-cta-bg" src={heroImage} alt="Pasta alla Norma con berenjena, tomate, albahaca y queso"/>
+        <span className="alm-standard-cta-overlay"/>
+        <span className="alm-standard-cta-content">
+          <span className="alm-standard-brand-row"><BrandMark variant="light"/><span className="alm-hand">Buenas recetas,<br/>mejores momentos ♡</span></span>
+          <strong>¿Qué comemos hoy?</strong>
+          <small>Tu asistente de cocina, siempre contigo.</small>
+        </span>
+        <span className="alm-standard-cta-arrow" aria-hidden="true"><ChevronRight size={24}/></span>
+      </button>
 
-        <header className="reference-brand">
-          <div className="reference-chef-logo">
-            <ChefHat size={68} strokeWidth={1.55} />
-          </div>
-          <h1>El Chef</h1>
-          <div className="reference-divider" aria-hidden="true"><span /><i>◇</i><span /></div>
-          <p className="reference-brand-tagline">Vamos a cocinar algo delicioso.</p>
-        </header>
 
-        <section className="reference-main-actions" aria-label="Acción principal">
-          <button data-tour="desire" className="reference-action-card reference-desire-card" onClick={() => navigate('/antojo')}>
-            <div className="reference-action-text">
-              <h3>¿Qué quieres<br />que te prepare?</h3>
-              <span className="reference-action-line reference-action-line-gold" />
-              <p>Dime qué te apetece</p>
-              <span className="reference-card-cta">Empezar</span>
-            </div>
-            <div className="reference-action-photo reference-desire-photo" style={{ backgroundImage: `linear-gradient(90deg, rgba(255,253,248,.98) 0%, rgba(255,253,248,.88) 38%, rgba(255,253,248,.14) 68%, rgba(255,253,248,0) 100%), url(${desireImage})` }} aria-hidden="true" />
-            <span className="reference-card-icon reference-card-icon-gold"><ChefHat size={38} strokeWidth={1.55} /></span>
-          </button>
-        </section>
-
-        <section className="reference-secondary-actions" aria-label="Otras formas de cocinar">
-          <button data-tour="pantry-cook" className="reference-secondary-card" onClick={() => navigate('/cocina-despensa')}>
-            <span className="reference-secondary-photo" style={{ backgroundImage: `linear-gradient(180deg, rgba(24,30,18,.02), rgba(24,30,18,.62)), url(${pantryImage})` }} aria-hidden="true" />
-            <span className="reference-secondary-icon"><PackageOpen size={25} /></span>
-            <span className="reference-secondary-copy"><strong>Cocina con lo que hay</strong><small>Abre tu despensa y aprovecha sus productos con sentido.</small><b>Empezar</b></span>
-          </button>
-          <button data-tour="photo" className="reference-secondary-card reference-photo-card" onClick={() => navigate('/foto')}>
-            <span className="reference-secondary-photo" style={{ backgroundImage: `linear-gradient(180deg, rgba(24,30,18,.01), rgba(24,30,18,.61)), url(${photoRecipeImage})` }} aria-hidden="true" />
-            <span className="reference-secondary-icon"><Camera size={25} /></span>
-            <span className="reference-secondary-copy"><strong>Foto receta</strong><small>Enséñame un plato y descubre cómo prepararlo.</small><b>Empezar</b></span>
-          </button>
-        </section>
-
-        <section data-tour="quick" className="reference-quick-section" aria-label="Accesos rápidos">
-          <div className="reference-quick-title"><span>❧</span><h2>Accesos rápidos</h2><span>❧</span></div>
-          <div className="reference-quick-grid">
-            <button onClick={() => navigate('/mis-recetas')}><BookOpen size={37} strokeWidth={1.65} /><strong>Mis recetas</strong></button>
-            <button className="reference-favorite" onClick={() => navigate('/mis-recetas?tab=favorites')}><Heart size={39} strokeWidth={1.55} fill="currentColor" /><strong>Favoritas</strong>{favorites.length > 0 && <small>{favorites.length}</small>}</button>
-            <button onClick={() => navigate('/mis-recetas?tab=history')}><Clock3 size={39} strokeWidth={1.55} /><strong>Historial</strong>{history.length > 0 && <small>{history.length}</small>}</button>
-            <button onClick={() => navigate('/lista-compra')}><ShoppingBasket size={39} strokeWidth={1.55} /><strong>Cesta compra</strong></button>
-          </div>
-        </section>
+      <section className="alm-primary-actions" aria-label="Formas principales de cocinar">
+        <button className="alm-action-card pantry" onClick={()=>navigate('/despensa')}>
+          <img src={pantryImage} alt="Despensa tradicional con tarros y productos"/>
+          <span className="alm-action-overlay"/>
+          <span className="alm-card-note alm-hand">Con lo que tienes,<br/>se comen cosas increíbles ♡</span>
+          <span className="alm-action-copy"><strong>Abre la despensa</strong><small>Dime qué tienes y te doy ideas</small></span>
+          <span className="alm-card-arrow" aria-hidden="true"><ChevronRight size={22}/></span>
+        </button>
+        <button className="alm-action-card photo" onClick={()=>navigate('/foto')}>
+          <img src={photoImage} alt="Plato preparado para analizar por foto o vídeo"/>
+          <span className="alm-action-overlay"/>
+          <span className="alm-card-note alm-hand">Una foto también<br/>puede ser una receta ♡</span>
+          <span className="alm-media-actions" aria-hidden="true"><span><AlmIcon name="camera" size={20}/></span><span><AlmIcon name="play" size={20}/></span></span>
+          <span className="alm-action-copy"><strong>Foto/Video Receta</strong><small>Haz una foto o un vídeo y cocina con ella</small></span>
+          <span className="alm-card-arrow" aria-hidden="true"><ChevronRight size={22}/></span>
+        </button>
       </section>
-    </AppShell>
-  );
+
+      <section className="alm-quick" aria-label="Más opciones">
+        <div className="alm-section-title"><h2>Más a tu alcance</h2><span className="alm-hand alm-section-note">Todo lo que necesitas,<br/>a un toque ♡</span></div>
+        <div className="alm-quick-grid">
+          <button onClick={()=>navigate('/mis-recetas?tab=favorites')}><span><AlmIcon name="heart" size={25}/></span><b>Favoritos</b>{favorites.length>0&&<em>{favorites.length}</em>}</button>
+          <button onClick={()=>navigate('/mis-recetas')}><span><AlmIcon name="book" size={25}/></span><b>Mis recetas</b></button>
+          <button onClick={()=>navigate('/tecnicas')}><span><AlmIcon name="chef" size={25}/></span><b>Técnicas</b></button>
+          <button onClick={()=>navigate('/lista-compra')}><span><AlmIcon name="cart" size={25}/></span><b>Lista de compra</b></button>
+          <button onClick={()=>navigate('/ajustes')}><span><AlmIcon name="settings" size={25}/></span><b>Ajustes</b></button>
+        </div>
+      </section>
+
+      <section className="alm-special-library" aria-label="Categorías especiales">
+        <div className="alm-section-title"><h2>También apetece</h2><span className="alm-hand alm-section-note">Dulce, copa o plato fino,<br/>lo tengo fichado ♡</span></div>
+        <div className="alm-special-grid">
+          {specialCategories.map(item=>
+            <button key={item.title} type="button" onClick={()=>openLibraryCategory(item.title)} aria-label={`Abrir ${item.title}`}>
+              <img className="alm-special-photo" src={item.image} alt={`Ejemplo de ${item.title}`}/>
+              <span className="alm-special-note alm-hand">{item.note}</span>
+              <span className="alm-special-overlay"/>
+              <span className="alm-special-copy"><strong>{item.title}</strong><small>{item.subtitle}</small></span>
+              <span className="alm-special-arrow" aria-hidden="true"><ChevronRight size={23}/></span>
+            </button>
+          )}
+        </div>
+      </section>
+      <footer className="alm-home-footer"><span className="alm-hand">Cocinar bien también es vivir mejor ♡</span><span className="alm-hand">¡A la buena mesa, mejores historias! ♡</span></footer>
+    </section>
+  </AppShell>;
 }
