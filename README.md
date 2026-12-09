@@ -2,7 +2,7 @@
 
 Aplicación de recetas con biblioteca editorial, búsqueda, propuestas con IA, cocina con los productos disponibles, recetas guardadas y modo cocina. La web actual está publicada en [¡A la mesa!](https://the-chef-piloto.mikel1970.chatgpt.site).
 
-Esta es la fuente de la versión mantenida en Sites. La documentación anterior de V0.3 describía un prototipo local y ya no correspondía a la aplicación. La app actual usa cuentas, Supabase, sincronización entre dispositivos y servicios de IA con coste. Los documentos históricos de `docs/` conservan su fecha y no sustituyen este estado.
+Este repositorio es la fuente canónica del código que se publica en Sites. La app usa cuentas, Supabase, sincronización entre dispositivos y servicios de IA con coste. Los documentos históricos de `docs/` conservan su fecha.
 
 ## Alcance vigente
 
@@ -20,7 +20,8 @@ La despensa permanente, la planificación semanal y la nutrición avanzada sigue
 | Supabase Auth y PostgreSQL | Identidad, permisos, RLS, planes, límites, estado de usuario y encuesta |
 | Supabase Storage | Fotos privadas por cuenta e imágenes editoriales de elaboraciones |
 | Edge Functions | Autorización del gasto, acceso al proveedor de IA, importación de fuentes e imágenes |
-| Sites | Alojamiento del frontend y repositorio canónico de esta publicación |
+| GitHub | Fuente canónica del código y de su historial. `main` contiene las integraciones aprobadas |
+| Sites | Alojamiento del frontend. Cada versión publicada se vincula al commit de GitHub del que procede |
 
 La petición de recetas del frontend publicado utiliza actualmente `recipes-preview` porque `__PRIVATE_PREVIEW__` está activado en `vite.config.ts`. Ese nombre es histórico y no describe la audiencia del sitio. También siguen protegidas las rutas `recipes`, `recipes-candidate`, `chef-media` y `chef-media-candidate`.
 
@@ -67,13 +68,14 @@ La PWA funciona con red. El service worker no promete una biblioteca completa si
 
 ## Publicación y reversión
 
-1. Recuperar la fuente actual del proyecto Sites `appgprj_6aa3e640a9d081919645f6d363a18856` mediante su flujo oficial. Conservar su identidad y audiencia.
-2. Reconciliar funciones y migraciones con lo realmente desplegado antes de tocar seguridad. Las migraciones A1 de 4–5 de noviembre de 2026 ya se aplicaron; no ejecutarlas de nuevo.
-3. Ejecutar las comprobaciones y compilar. Conservar el commit, el manifiesto y los resultados de la publicación.
-4. Publicar las Edge Functions cambiadas con sus módulos compartidos completos. No relajar autenticación para resolver un error de despliegue.
-5. Empaquetar el frontend con el asistente de Sites y guardar/desplegar la versión asociada al commit comprobado. No hay un workflow vigente de GitHub Pages que publique esta versión.
+GitHub es la fuente canónica del código. Los cambios se integran en `main` por PR y GitHub Actions ejecuta las comprobaciones. Sites es el único canal de publicación del frontend. Fusionar una PR actualiza el código en GitHub. La publicación del piloto requiere una acción manual autorizada.
 
-Para revertir frontend, desplegar la versión anterior guardada en Sites. Para revertir backend, usar los paquetes previos de `ops/rollback/2026-12-03-edge-baseline.json`, incluidos sus módulos compartidos. Este archivo contiene código y metadatos de despliegue, no secretos de ejecución. Una reversión del backend no requiere borrar recetas ni fotografías. No restaurar la base de datos de producción como prueba.
+1. Identificar el SHA completo que se va a publicar. Compilar desde una copia limpia con Node 24, el lockfile y la configuración del entorno correspondiente. La CI debe pasar para ese SHA.
+2. Desplegar la candidata en el Site privado de pruebas con un Supabase separado. Validar acceso, sincronización y los recorridos afectados con cuentas y datos sintéticos.
+3. Antes de publicar el piloto, comprobar los permisos actuales en Sites y la compatibilidad con las funciones y migraciones activas. Aplicar solo cambios de backend revisados para esa publicación. Mantener los secretos en cada entorno.
+4. Con autorización, sincronizar el código del commit aprobado al repositorio de publicación de Sites, empaquetar el frontend y publicar en el proyecto del piloto. Conservar su identidad y audiencia. Registrar el SHA de GitHub, el commit y número de versión de Sites, el estado del despliegue y los cambios de backend asociados.
+
+Para revertir el frontend, volver a publicar la versión anterior guardada en Sites. Antes de cambiar el backend, conservar los paquetes de las funciones activas con sus módulos compartidos y revisar la compatibilidad con el esquema. Preparar una reversión específica para cualquier cambio de esquema. Probar restauraciones en el entorno aislado.
 
 Las migraciones históricas inicializan la identidad de propietario de este proyecto. Una reconstrucción desde cero exige revisar ese requisito y el historial anterior; no se ha demostrado una restauración completa en un proyecto vacío. Una copia de código tampoco acredita un backup de datos, Auth y Storage.
 

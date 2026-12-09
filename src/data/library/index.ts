@@ -11,5 +11,10 @@ const completeCatalog=(data as Recipe[]).filter(recipe=>!recipe.id.startsWith('l
 export const chefLibrary:Recipe[]=[...completeCatalog, ...breadRecipes, ...(selected40 as Recipe[])].map(applyHauteRecipeEditorial).map(withCatalogNutritionStatus);
 const ids=new Set(chefLibrary.map(recipe=>recipe.id));
 export const isLibraryRecipe=(id:string)=>ids.has(id);
-// A new revision also refreshes photographs held in the browser HTTP cache.
-export function libraryImage(id:string,thumbnail=false){return isLibraryRecipe(id)?`${import.meta.env.BASE_URL}library/${id}${thumbnail?'_min':''}.webp?v=bread-photos-20261007`:undefined;}
+export function libraryImage(id: string, thumbnail = false) {
+  if (!isLibraryRecipe(id)) return undefined;
+  const revision = /^lib-haute-(?:00[7-9]|01\d|020)$/.test(id)
+    ? 'haute-photos-20261209'
+    : 'bread-photos-20261007';
+  return `${import.meta.env.BASE_URL}library/${id}${thumbnail ? '_min' : ''}.webp?v=${revision}`;
+}

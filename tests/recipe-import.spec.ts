@@ -79,5 +79,19 @@ test('PDF import sends extracted recipe text instead of the original file', asyn
   expect(sources[0]).not.toMatch(/data:application\/pdf|%PDF-/);
 });
 
-test('all four social networks offer honest instructions',async({page})=>{await page.goto('./tests/fixtures/social-share.html?recipe=lib-001');await page.getByRole('button',{name:'Compartir',exact:true}).click();for(const network of ['Instagram','Facebook','TikTok','X']){await page.getByRole('button',{name:network,exact:true}).click();await expect(page.getByRole('button',{name:network,exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('dialog')).toContainText('La publicación se confirma dentro de la red social.');}});
+test('all four social networks offer honest instructions', async ({ page }) => {
+  await page.goto('./tests/fixtures/social-share.html?recipe=lib-001');
+  await page.getByRole('button', { name: 'Compartir', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Compartir receta' });
+  const preview = dialog.getByRole('img', { name: 'Tarjeta de Paella valenciana' });
+  // The card is inserted above the network buttons once rendering finishes.
+  await expect(preview).toBeVisible();
+  await expect.poll(() => preview.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  for (const network of ['Instagram', 'Facebook', 'TikTok', 'X']) {
+    const button = dialog.getByRole('button', { name: network, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog).toContainText('La publicación se confirma dentro de la red social.');
+  }
+});
 
