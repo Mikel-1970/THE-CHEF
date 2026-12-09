@@ -171,10 +171,10 @@ test('diners belong to ingredients and changing them does not request AI',async(
  await page.getByRole('region',{name:'Papelera de recetas'}).getByRole('checkbox',{name:'Paella valenciana',exact:true}).check();
  await page.getByRole('button',{name:'Restaurar seleccionadas',exact:true}).click();
  await expect(page.locator('.library-photo-card')).toHaveCount(1);
- await page.getByLabel('Cambiar tipo de Paella valenciana',{exact:true}).selectOption('Pastas');
+ await page.getByLabel('Cambiar tipo de Paella valenciana',{exact:true}).selectOption('Pastas y pizzas');
  await expect(page.locator('.library-photo-card')).toHaveCount(0);
- await page.reload();await page.getByLabel('Tipo de receta').selectOption('Pastas');
- await expect(page.getByLabel('Cambiar tipo de Paella valenciana',{exact:true})).toHaveValue('Pastas');
+ await page.reload();await page.getByLabel('Tipo de receta').selectOption('Pastas y pizzas');
+ await expect(page.getByLabel('Cambiar tipo de Paella valenciana',{exact:true})).toHaveValue('Pastas y pizzas');
  await page.getByLabel('Tipo de receta').selectOption('Todos');
  await page.getByPlaceholder('Buscar recetas y cócteles…').fill('bacalao al pil pil');
  await expect(page.getByRole('button',{name:'Abrir Bacalao al pilpil',exact:true})).toBeVisible();
