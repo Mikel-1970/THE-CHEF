@@ -15,8 +15,8 @@ export type PrivacyConfig = {
  * the administrator or a support address does not establish the controller.
  * Legal texts must describe the actual purposes, providers and retention process. */
 export const privacyConfig: PrivacyConfig = {
-  status: 'draft', controllerName: null, taxId: null, address: null,
-  rightsEmail: null, legalBases: null, retention: null,
+  status: 'draft', controllerName: 'Miguel Eguiluz Salas', taxId: null, address: null,
+  rightsEmail: 'meguiluzsalas@gmail.com', legalBases: null, retention: null,
   internationalTransfers: null, approvedAt: null,
 };
 
