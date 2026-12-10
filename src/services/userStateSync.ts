@@ -40,7 +40,6 @@ export async function ensureUserProfile(displayName = '', avatarEmoji = 'dachshu
   if (error) throw error;
   return data as BetaProfile | undefined;
 }
-
 export async function loadUserState(userId: string): Promise<{state:UserStatePayload;revision:number}|undefined> {
   const { data, error } = await supabase.from('user_states').select('state,revision').eq('user_id', userId).maybeSingle();
   if (error) throw error;
@@ -56,25 +55,4 @@ export async function saveUserState(userId:string,state:UserStatePayload,revisio
   const data=await response.json();if(!response.ok)throw data;
   if(!Number.isSafeInteger(Number(data)))throw Error('Invalid state revision');
   return Number(data);
-}
-
-export async function submitBetaFeedback(answers: Record<string, unknown>): Promise<{ beta_expires_at: string; ai_generation_limit: number; ai_generation_count: number }> {
-  const { data, error } = await supabase.rpc('submit_beta_feedback', { p_answers: answers });
-  if (error) throw error;
-  const row = Array.isArray(data) ? data[0] : data;
-  return row as { beta_expires_at: string; ai_generation_limit: number; ai_generation_count: number };
-}
-
-export type BetaFeedbackRecord = {
-  id: string;
-  submitted_at: string;
-  display_name: string;
-  email: string;
-  answers: Record<string, unknown>;
-};
-
-export async function loadBetaFeedbackDashboard(): Promise<BetaFeedbackRecord[]> {
-  const { data, error } = await supabase.rpc('get_beta_feedback_dashboard');
-  if (error) throw error;
-  return (Array.isArray(data) ? data : []) as BetaFeedbackRecord[];
 }

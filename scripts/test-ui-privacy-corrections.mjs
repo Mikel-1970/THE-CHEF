@@ -16,43 +16,18 @@ const walk = (node, predicate) => {
   if (!node.props) return [];
   return [...(predicate(node) ? [node] : []), ...walk(node.props.children, predicate)];
 };
-function surveyHarness() {
-  let slots = [], cursor = 0, submitted = [];
-  const react = { useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], next => slots[i] = typeof next === 'function' ? next(slots[i]) : next]; } };
-  const { BetaSurveyPage } = load('src/pages/BetaSurveyPage.tsx', {
-    react, 'react/jsx-runtime': jsx, 'lucide-react': { Mic: 'Mic', MicOff: 'MicOff' }, 'react-router-dom': { useNavigate: () => () => {} },
-    '../components/AppShell': { AppShell: 'AppShell' }, '../components/AlmPageHeader': { AlmPageHeader: 'Header' },
-    '../hooks/useAiDictation': { useAiDictation: () => ({}) },
-    '../services/userStateSync': { submitBetaFeedback: async data => submitted.push(JSON.parse(JSON.stringify(data))) },
-  });
-  const render = () => { cursor = 0; return BetaSurveyPage(); };
-  const fill = rating => {
-    for (const question of walk(render(), node => node.props.question && node.props.options)) {
-      if (question.props.question === '¿Qué nota le das a la app?') question.props.onChange(rating);
-      else if (question.props.required) question.props.onChange(question.props.options[0]);
-    }
-  };
-  return { render, fill, submitted };
-}
-for (const value of ['1', '2', '3', '4', '5']) {
-  const harness = surveyHarness();
-  const question = walk(harness.render(), node => node.props.question === '¿Qué nota le das a la app?')[0];
-  const select = walk(question.type(question.props), node => node.type === 'select')[0];
-  assert.equal(select.props.required, true);
-  const options = walk(select, node => node.type === 'option');
-  assert(options.some(option => option.props.value === value && option.props.children === `${value} / 5`));
-  harness.fill(value);
-  await walk(harness.render(), node => node.type === 'form')[0].props.onSubmit({ preventDefault() {} });
-  assert.equal(harness.submitted.length, 1);
-  assert.equal(harness.submitted[0].rating, Number(value));
-  assert(Number.isInteger(harness.submitted[0].rating));
-}
-for (const invalid of ['', '5 / 5', 'NaN', 'Infinity', '0', '6', '1.5', ' 5 ', 'null']) {
-  const harness = surveyHarness(); harness.fill(invalid);
-  await walk(harness.render(), node => node.type === 'form')[0].props.onSubmit({ preventDefault() {} });
-  assert.equal(harness.submitted.length, 0, `Reject invalid rating: ${invalid}`);
-}
-console.log('PASS survey: real component options and submit handler send integer ratings 1–5; missing, legacy-label, non-finite, out-of-range and decimal values never reach the service.');
+const app = fs.readFileSync('src/App.tsx', 'utf8');
+const privacyPage = fs.readFileSync('src/pages/PrivacyPage.tsx', 'utf8');
+const retirement = fs.readFileSync('supabase/migrations/20261210083539_retire_beta_survey.sql', 'utf8');
+assert.doesNotMatch(app, /BetaSurveyPage|BetaSurveyDashboardPage|encuesta-beta/);
+assert.equal(fs.existsSync('src/pages/BetaSurveyPage.tsx'), false);
+assert.equal(fs.existsSync('src/pages/BetaSurveyDashboardPage.tsx'), false);
+assert.match(privacyPage, /ya no permite enviar nuevas respuestas/);
+assert.match(privacyPage, /siguen asociadas a la cuenta/);
+assert.match(retirement, /revoke all on function public\.submit_beta_feedback/);
+assert.match(retirement, /revoke all on function public\.get_beta_feedback_dashboard/);
+assert.doesNotMatch(retirement, /delete from public\.beta_feedback|drop table public\.beta_feedback/i);
+console.log('PASS survey retirement: UI routes and pages removed, legacy retention disclosed, and RPC access revoked without deleting feedback rows.');
 
 class MemoryStorage {
   data = new Map(); get length() { return this.data.size; } key(index) { return [...this.data.keys()][index] ?? null; }

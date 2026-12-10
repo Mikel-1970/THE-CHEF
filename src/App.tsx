@@ -22,8 +22,6 @@ import { NAVIGATION_STACK_KEY, writeNavigationStack } from './utils/navigation';
 
 const AdministrationPage = lazy(() => import('./pages/AdministrationPage').then(module => ({default: module.AdministrationPage})));
 const MembershipPage = lazy(() => import('./pages/MembershipPage').then(module => ({default: module.MembershipPage})));
-const BetaSurveyPage = lazy(() => import('./pages/BetaSurveyPage').then(module => ({default: module.BetaSurveyPage})));
-const BetaSurveyDashboardPage = lazy(() => import('./pages/BetaSurveyDashboardPage').then(module => ({default: module.BetaSurveyDashboardPage})));
 const CookPage = lazy(() => import('./pages/CookPage').then(module => ({default: module.CookPage})));
 const DesirePage = lazy(() => import('./pages/DesirePage').then(module => ({default: module.DesirePage})));
 const ImportRecipePage = lazy(() => import('./pages/ImportRecipePage').then(module => ({default: module.ImportRecipePage})));
@@ -134,8 +132,6 @@ function AppFlow() {
       <Route path="/administracion" element={<AdministrationPage/>} />
       <Route path="/mi-plan" element={<MembershipPage/>} />
       <Route path="/ajustes" element={<SettingsPage />} />
-      <Route path="/encuesta-beta" element={<BetaSurveyPage />} />
-      <Route path="/encuesta-beta/resultados" element={<BetaSurveyDashboardPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </Suspense>

@@ -2,7 +2,7 @@ import { ProviderMeter } from "../_shared/provider-metering.ts";
 import { imageGenerationOptions } from "../_shared/image-model.ts";
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 const base=Deno.env.get('SUPABASE_URL')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const OWNER='00000000-0000-0000-0000-000000000000';
+const OWNER='a979854f-c30f-42e3-b85f-deb640f8e62f';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type','Cache-Control':'no-store'};
 const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:cors});
 async function db(path:string,init:RequestInit={}){const r=await fetch(base+'/rest/v1/'+path,{...init,headers:{apikey:service,Authorization:`Bearer ${service}`,'Content-Type':'application/json',...init.headers},signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('STORE_UNAVAILABLE');return r.status===204?null:r.json();}
