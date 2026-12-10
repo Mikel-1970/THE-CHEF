@@ -100,7 +100,7 @@ const STEPS: TutorialStep[] = [
     title: 'Termina la receta organizando tu cocina',
     time: 'Lectura 45 s',
     body: 'La lista de compra reúne faltantes de una receta y admite productos manuales. En Ajustes eliges idioma, tamaño de texto, nivel de cocina, avatar, micrófono y revisas tu plan beta.',
-    bullets: ['Marca lo comprado y elimina lo que ya no necesitas.', 'La lista puede compartirse como PDF.', 'Ajustes conserva tus preferencias entre dispositivos.', 'Desde Ajustes accedes a la encuesta beta.'],
+    bullets: ['Marca lo comprado y elimina lo que ya no necesitas.', 'La lista puede compartirse como PDF.', 'Ajustes conserva tus preferencias entre dispositivos.', 'Consulta allí el estado de tu cuenta y la configuración de la app.'],
     screen: 'library'
   },
   {
@@ -108,7 +108,7 @@ const STEPS: TutorialStep[] = [
     title: 'La IA se usa cuando hace falta y queda contabilizada',
     time: 'Lectura 50 s',
     body: 'La búsqueda de biblioteca no consume una generación de IA. Se contabilizan las propuestas, recetas nuevas, revisiones e imágenes generadas para conocer el coste real de uso y ajustar futuros planes.',
-    bullets: ['La prueba sin tarjeta permite explorar la biblioteca y las funciones sin IA.', 'La IA requiere una suscripción de pago activa y créditos disponibles por cuenta.', 'La encuesta no concede usos de IA ni activa cobros.', 'La aplicación conserva métricas de uso sin bloquear la cocina.'],
+    bullets: ['La prueba sin tarjeta permite explorar la biblioteca y las funciones sin IA.', 'La IA requiere una suscripción de pago activa y créditos disponibles por cuenta.', 'La aplicación conserva métricas de uso sin bloquear la cocina.'],
     screen: 'library'
   },
   {
@@ -132,7 +132,7 @@ const overview = [
   ['Técnicas', 'Utensilios, pasos y puntos críticos'],
   ['Compra', 'Lista revisable para completar faltantes'],
   ['Mis recetas', 'Favoritos, importadas e historial'],
-  ['Ajustes', 'Cuenta, preferencias, IA y encuesta'],
+  ['Ajustes', 'Cuenta, preferencias e IA'],
   ['Compartir', 'PDF completo desde la receta']
 ];
 
@@ -215,7 +215,7 @@ export function TutorialPage() {
           <Sparkles size={24}/>
           <div>
             <h2>Primer recorrido recomendado</h2>
-            <p>Regístrate, pide una receta sencilla por voz o texto, abre su elaboración y guarda el resultado. Después importa una receta de una página, prueba “Abre la despensa” con tres ingredientes y revisa Ajustes para conocer tu cuota de IA y responder la encuesta cuando corresponda.</p>
+            <p>Regístrate, pide una receta sencilla por voz o texto, abre su elaboración y guarda el resultado. Después importa una receta de una página, prueba “Abre la despensa” con tres ingredientes y revisa Ajustes para conocer tu cuota de IA.</p>
           </div>
         </section>
       </div>

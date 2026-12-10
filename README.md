@@ -17,13 +17,17 @@ La despensa permanente, la planificación semanal y la nutrición avanzada sigue
 | React 18, TypeScript y Vite | Interfaz, filtros deterministas, escalado, validación, temporizador, PDF y acceso a los servicios |
 | `src/services/recipeCatalog.ts` y `src/data/` | Biblioteca editorial y normalización de recetas; las recetas personales no se sustituyen silenciosamente |
 | `AppContext` y servicios de sincronización | Estado por cuenta, revisión optimista, conflictos, copias de recuperación y cambios pendientes |
-| Supabase Auth y PostgreSQL | Identidad, permisos, RLS, planes, límites, estado de usuario y encuesta |
+| Supabase Auth y PostgreSQL | Identidad, permisos, RLS, planes, límites y estado de usuario |
 | Supabase Storage | Fotos privadas por cuenta e imágenes editoriales de elaboraciones |
 | Edge Functions | Autorización del gasto, acceso al proveedor de IA, importación de fuentes e imágenes |
 | GitHub | Fuente canónica del código y de su historial. `main` contiene las integraciones aprobadas |
 | Sites | Alojamiento del frontend. Cada versión publicada se vincula al commit de GitHub del que procede |
 
 La petición de recetas del frontend publicado utiliza actualmente `recipes-preview` porque `__PRIVATE_PREVIEW__` está activado en `vite.config.ts`. Ese nombre es histórico y no describe la audiencia del sitio. También siguen protegidas las rutas `recipes`, `recipes-candidate`, `chef-media` y `chef-media-candidate`.
+
+La encuesta beta se retiró: sus pantallas y rutas ya no forman parte del frontend y el backend piloto rechaza nuevos envíos. Las respuestas existentes se conservan; no se borran con este cambio.
+
+El historial de migraciones de `supabase/migrations/` está alineado con el registro del piloto. La migración de metadatos de proveedor y la retirada de encuesta se aplicaron el 10 de diciembre de 2026. La antigua `20261027225624_monetization_security.sql` queda en `supabase/legacy-migrations/`: no figura en el historial aplicado del piloto y no debe ejecutarse encima del backend actual, porque vuelve a definir funciones antiguas. La reconstrucción completa de una base vacía sigue sin estar acreditada.
 
 Los secretos de OpenAI y la clave `service_role` permanecen en el servidor. Las claves publicables del cliente no conceden privilegios de servidor. Cada operación con IA vuelve a autenticar al usuario y pasa por las reservas, presupuestos y deduplicación del backend. La generación editorial de pasos exige propietario o trabajador autenticado; los miembros pueden leer imágenes ya preparadas.
 
@@ -103,4 +107,4 @@ Referencias oficiales, consultadas el 3 de diciembre de 2026:
 
 El borrado del dispositivo prepara una copia de los datos de esa cuenta, fotografías y cambios pendientes; requiere que el usuario la descargue y confirme, pausa sincronización, cierra la sesión local y elimina las copias del dispositivo. Conserva los datos de la nube y de otras cuentas. Su copia de seguridad debe guardarse con cuidado porque contiene datos personales.
 
-Al cierre técnico de esta corrección quedan dos migraciones nuevas pendientes por el acceso SQL de solo lectura observado: validación de encuesta y persistencia de metadatos de IA. La protección gestionada frente a contraseñas filtradas también sigue pendiente; Supabase la ofrece en Pro o superior. Consultar el informe de correcciones para el resultado efectivo de cada publicación, las limitaciones y los pasos restantes.
+El piloto tiene aplicada `revapp_provider_usage_metadata`; la activación del ajuste `ALM_PROVIDER_TELEMETRY` en el entorno de funciones no se modificó ni se verificó en este cambio. La validación separada de encuesta se retiró del plan y las respuestas históricas se conservan. La protección gestionada frente a contraseñas filtradas sigue pendiente; Supabase la ofrece en Pro o superior.
