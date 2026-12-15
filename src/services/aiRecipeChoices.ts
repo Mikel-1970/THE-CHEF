@@ -37,6 +37,6 @@ async function collectAiRecipeChoices(request: CookingRequest): Promise<Proposal
       if (choices.length === 3) break;
     }
   }
-  if (choices.length < 2) throw new Error('No hemos conseguido dos propuestas diferentes que cumplan tu petición. Puedes volver a buscar; todavía no se ha generado ninguna receta.');
+  if (choices.length === 0) throw new Error('No hemos conseguido ninguna propuesta compatible con tu petición. Puedes volver a buscar; todavía no se ha generado ninguna receta.');
   return choices;
 }
