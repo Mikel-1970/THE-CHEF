@@ -210,3 +210,26 @@ test('recipe nutrition and servings occupy the full row in a 75/25 ratio',async(
   await expect(grid.locator('.alm-serving-stepper strong')).toHaveText('4');
  }
 });
+
+test('new photo compression reduces full photos and thumbnails with real browser encoding',async({page})=>{
+ await page.goto('./#/mis-recetas');
+ const ts=await import('typescript');
+ const compiled=ts.transpileModule(fs.readFileSync('src/services/imageCompression.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const result=await page.evaluate(async code=>{
+  const api:any={};new Function('exports',code)(api);
+  const canvas=document.createElement('canvas');canvas.width=2400;canvas.height=1200;
+  const context=canvas.getContext('2d')!;
+  const gradient=context.createLinearGradient(0,0,2400,1200);gradient.addColorStop(0,'#e89434');gradient.addColorStop(1,'#194831');
+  context.fillStyle=gradient;context.fillRect(0,0,2400,1200);
+  const original=await new Promise<Blob>(resolve=>canvas.toBlob(blob=>resolve(blob!),'image/png'));
+  const dimensions=async(blob:Blob)=>{const u=URL.createObjectURL(blob);try{const image=new Image();image.src=u;await image.decode();return [image.naturalWidth,image.naturalHeight]}finally{URL.revokeObjectURL(u)}};
+  const full=await api.compressRecipePhoto(original),thumb=await api.compressRecipePhoto(original,true);
+  let invalidRejected=false;try{await api.compressRecipePhoto(new Blob(['invalid'],{type:'image/png'}))}catch{invalidRejected=true}
+  const small=new Blob([await thumb.arrayBuffer()],{type:thumb.type});
+  const repeat=await api.compressRecipePhoto(small);
+  return {full:await dimensions(full),thumb:await dimensions(thumb),sizes:[original.size,full.size,thumb.size],mime:full.type,invalidRejected,smallNotInflated:repeat.size<=small.size};
+ },compiled);
+ expect(result.full).toEqual([1024,512]);expect(result.thumb).toEqual([384,192]);
+ expect(result.mime).toBe('image/webp');expect(result.sizes[1]).toBeLessThan(result.sizes[0]);expect(result.sizes[2]).toBeLessThan(result.sizes[1]);
+ expect(result.invalidRejected).toBe(true);expect(result.smallNotInflated).toBe(true);
+});

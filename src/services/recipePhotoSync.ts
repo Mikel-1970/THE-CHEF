@@ -1,3 +1,4 @@
+import {compressRecipePhoto} from './imageCompression';
 import {supabase} from './supabaseClient';
 import {isAccountCleanupPaused} from './accountStorage';
 
@@ -55,6 +56,7 @@ async function preserve(id:string,recipeId:string,kind:PhotoKind,blob:Blob){
 export async function saveSyncedPhoto(recipeId:string,kind:PhotoKind,blob:Blob){
  assertBlob(blob);if(!available())throw Error('No se puede conservar la fotografía en este dispositivo.');
  const id=active();if(!valid(id))throw Error('Inicia sesión para conservar la foto.');if(purged().has(recipeId))throw Error('La receta se ha eliminado definitivamente.');
+ blob=await compressRecipePhoto(blob,kind==='thumbnail');same(id);assertBlob(blob);
  const cache=await store(kind,id);same(id);const previous=await cache.match(req(kind,recipeId));same(id);
  if(previous&&await digest(await previous.clone().blob())!==await digest(blob))await preserve(id,recipeId,kind,await previous.blob());
  await cacheBlob(id,recipeId,kind,blob,{'X-ALM-Pending':'1'});status(id,'pending');kick();
