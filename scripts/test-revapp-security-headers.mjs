@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 execFileSync(process.execPath,['scripts/build-site-worker.mjs']);
 const worker=(await import(pathToFileURL(process.cwd()+'/dist/server/index.js'))).default;
-const assets={fetch:async request=>new URL(request.url).pathname==='/missing'?new Response('Missing',{status:404}):new Response('fixture',{headers:{'Content-Type':'text/html'}})};
+const assets={fetch:async request=>{const path=new URL(request.url).pathname;assert(path.startsWith('/_site-assets/'),'all static reads use internal physical paths');return path==='/_site-assets/missing'?new Response('Missing',{status:404}):new Response('fixture',{headers:{'Content-Type':'text/html'}})}};
 for(const path of ['/','/index.html','/assets/main-hash.js','/sw.js','/missing','/api/not-supported']){
  const response=await worker.fetch(new Request('https://app.example'+path,{headers:{Accept:'text/html'}}),{ASSETS:assets});
  assert.equal(response.headers.get('X-Content-Type-Options'),'nosniff');
