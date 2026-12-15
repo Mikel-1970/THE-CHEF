@@ -26,7 +26,7 @@ Deno.serve(async req=>{
   j=await rpc('claim_registered_catalog_image',{});
   if(!j)return reply({idle:true});
   if(!/^[a-z0-9_-]{1,120}$/i.test(j.recipe_id)||!Number.isInteger(j.slot)||j.slot<0||j.slot>999)throw Error('BAD_JOB');
-  const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-image-2-2026-04-21',prompt:prompt(j),size:'1024x1024',quality:j.slot===0?'medium':'low',output_format:'webp',n:1}),signal:AbortSignal.timeout(110000)});
+  const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-image-2-2026-04-21',prompt:prompt(j),size:'1024x1024',quality:j.slot===0?'medium':'low',output_format:'webp',output_compression:78,n:1}),signal:AbortSignal.timeout(110000)});
   if(!r.ok)throw Error(`PROVIDER_HTTP_${r.status}`);
   const p=await r.json(), img=p?.data?.[0]?.b64_json;
   if(typeof img!=='string')throw Error('NO_IMAGE');

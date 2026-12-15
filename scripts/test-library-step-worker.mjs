@@ -4,7 +4,7 @@ const fetch=async(url,init={})=>{
  if(url.includes('start_provider_attempt')||url.includes('finish_provider_attempt'))return Response.json(null);
  if(url.includes('check_step_worker'))return Response.json(valid);
  if(url.includes('claim_library_step')){const result=job;job=null;return Response.json(result);}
- if(url.includes('api.openai.com')){provider++;return providerFails?Response.json({}, {status:500}):Response.json({data:[{b64_json:Buffer.alloc(200,1).toString('base64')}]});}
+ if(url.includes('api.openai.com')){const options=JSON.parse(init.body);assert.equal(options.output_compression,78);assert.equal(options.output_format,'webp');assert.equal(options.size,'1024x1024');provider++;return providerFails?Response.json({}, {status:500}):Response.json({data:[{b64_json:Buffer.alloc(200,1).toString('base64')}]});}
  if(url.includes('/storage/'))return Response.json({});
  if(init.method==='PATCH'){patches.push({url,body:JSON.parse(init.body)});return new Response(null,{status:204});}
  throw Error('Unexpected fetch '+url);

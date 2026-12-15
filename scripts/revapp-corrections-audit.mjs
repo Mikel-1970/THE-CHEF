@@ -15,6 +15,7 @@ const files = [
   'test-revapp-security-headers.mjs',
   'test-provider-metering.mjs',
   'test-provider-handler-contract.mjs',
+  'test-registered-image-compression.mjs',
 ];
 for (const file of files) execFileSync(process.execPath, ['scripts/' + file], {stdio: 'inherit'});
 console.log(`PASS ${files.length} REVAPP correction suites.`);
