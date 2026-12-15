@@ -36,7 +36,7 @@ for(const slug of ['recipes','recipes-preview','recipes-candidate']){
 }
 const retried=await exercise('recipes-preview','generate',{request:{},proposal:{}},[{status:'incomplete',output_text:'{"recipes":',usage:standardUsage},{output_text:'{"recipes":[{"title":"Retry result"}]}',usage:standardUsage}]);assert.equal(retried.result.usage.input_tokens,4000);assert.equal(retried.result.accounting.attempts,2);
 for(const slug of ['chef-media','chef-media-candidate']){
- let r=await exercise(slug,'image',{recipe:{title:'Fixture dish'}},[{data:[{b64_json:'ZmFrZQ=='}],usage:{input_tokens:1000,output_tokens:200,total_tokens:1200}}]);assert.equal(r.result.imageBase64,'ZmFrZQ==');assert.equal(r.result.model,'gpt-image-2');assert.equal(r.result.usage.inputTokens,1000);
+ let r=await exercise(slug,'image',{recipe:{title:'Fixture dish'}},[{data:[{b64_json:'ZmFrZQ=='}],usage:{input_tokens:1000,output_tokens:200,total_tokens:1200}}]);assert.equal(r.result.imageBase64,'ZmFrZQ==');assert.equal(r.result.model,'gpt-image-2');assert.equal(r.result.usage.inputTokens,1000);assert.equal(r.providerBodies[0].output_compression,78);assert.equal(r.providerBodies[0].output_format,'webp');assert.equal(r.providerBodies[0].size,'1024x1024');
  r=await exercise(slug,'evaluate-dish',{imageBase64:'ZmFrZQ==',mimeType:'image/jpeg',recipe:{}},[{output_text:'{"score":7,"summary":"Fixture"}',usage:standardUsage}]);assert.equal(r.result.evaluation.score,7);
  const audio=new FormData();audio.append('audio',new File(['fixture audio'],'test.wav',{type:'audio/wav'}));
  r=await exercise(slug,'transcribe',audio,[{text:'fixture transcription',usage:{type:'duration',seconds:30}}]);assert.equal(r.result.usage.seconds,30);assert.equal(r.result.accounting.estimatedCostUsd,0.00225);
