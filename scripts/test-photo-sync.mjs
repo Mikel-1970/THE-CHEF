@@ -87,3 +87,15 @@ await cleaning.api.waitForRecipePhotoSync(A);
 cleaning.localStorage.removeItem('alm:device-cleanup:'+A);await cleaning.api.syncRecipePhotos();
 assert(rows.has(A+'|cleanup-pending|source'),'cancelled cleanup resumes synchronization');
 console.log('PASS cleanup pause: no remote calls, pending bytes retained, writes refused, resume after cancellation.');
+
+// Tombstone storage enumeration must not hold new eligible uploads hostage.
+const priority=device();deleted.set(A,['old-tombstone']);
+await priority.api.saveSyncedPhoto('fresh-priority','generated',blob('new eligible photograph'));
+const priorityStart=calls.length;await priority.api.syncRecipePhotos();
+const priorityCalls=calls.slice(priorityStart);
+const firstPurge=priorityCalls.findIndex(c=>c[1]==='POST'&&c[2].includes('/object/list/'));
+const freshUpload=priorityCalls.findIndex(c=>c[1]==='POST'&&c[2].includes('/object/recipe-photos/')&&!c[2].includes('/list/'));
+assert(freshUpload>=0&&firstPurge>freshUpload,'new bytes are uploaded before the tombstone sweep');
+assert(rows.has(A+'|fresh-priority|generated'));
+assert(![...rows.values()].some(r=>r.user_id===A&&r.recipe_id==='old-tombstone'));
+console.log('PASS new eligible uploads precede tombstone enumeration; deleted recipes remain excluded.');
