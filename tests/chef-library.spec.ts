@@ -180,3 +180,33 @@ test('diners belong to ingredients and changing them does not request AI',async(
  await expect(page.getByRole('button',{name:'Abrir Bacalao al pilpil',exact:true})).toBeVisible();
  await page.screenshot({path:info.outputPath('library-reordered.png'),fullPage:true});
  });
+
+test('recipe nutrition and servings occupy the full row in a 75/25 ratio',async({page})=>{
+ for(const width of [320,390,430,760]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('./#/receta/lib-117?servings=4');
+  const grid=page.locator('.recipe-nutrition-serving-grid');
+  await expect(grid.locator('.nutrition-card')).toBeVisible();
+  const geometry=await grid.evaluate(el=>{
+    const nutrition=el.querySelector('.nutrition-card')!.getBoundingClientRect();
+    const servings=el.querySelector('.alm-recipe-servings')!.getBoundingClientRect();
+    const row=el.getBoundingClientRect(), parent=el.parentElement!;
+    const p=parent.getBoundingClientRect(), style=getComputedStyle(parent);
+    const available=p.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth);
+    const buttons=Array.from(el.querySelectorAll('.alm-serving-stepper button')).map(b=>b.getBoundingClientRect());
+    return {ratio:nutrition.width/(nutrition.width+servings.width),rowWidth:row.width,available,
+      aligned:Math.abs(nutrition.top-servings.top)<2&&Math.abs(nutrition.height-servings.height)<2,
+      buttonsFit:buttons.every(b=>b.left>=servings.left&&b.right<=servings.right),
+      noOverflow:document.documentElement.scrollWidth<=innerWidth};
+  });
+  expect(geometry.ratio).toBeCloseTo(.75,2);
+  expect(Math.abs(geometry.rowWidth-geometry.available)).toBeLessThan(3);
+  expect(geometry.aligned).toBeTruthy();
+  expect(geometry.buttonsFit).toBeTruthy();
+  expect(geometry.noOverflow).toBeTruthy();
+  await page.getByRole('button',{name:'Aumentar raciones'}).click();
+  await expect(grid.locator('.alm-serving-stepper strong')).toHaveText('5');
+  await page.getByRole('button',{name:'Reducir raciones'}).click();
+  await expect(grid.locator('.alm-serving-stepper strong')).toHaveText('4');
+ }
+});
