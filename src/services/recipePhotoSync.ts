@@ -155,7 +155,6 @@ export async function syncRecipePhotos(){
    const state=await json(c,`/rest/v1/user_states?select=state&${filter(c.id)}`);
    const deleted=new Set<string>([...purged(),...(state[0]?.state?.purgedRecipeIds||[])]);
    const remote:Row[]=await allRows<Row>(c,'recipe_photos');
-   await removePurged(c,deleted,remote);
    let failed=false;
    for(const kind of new Set([...await localKinds(id),...remote.map(r=>r.kind)])){
     const cache=await store(kind,id);same(id);
@@ -168,6 +167,9 @@ export async function syncRecipePhotos(){
      try{await upload(c,recipeId,kind,local,existing);}catch{same(id);failed=true;}
     }
    }
+   // Upload eligible pending bytes before the potentially long tombstone sweep.
+   // Deleted IDs are still filtered above; purge rules and verification stay intact.
+   await removePurged(c,deleted,remote);
    // Notify mounted views about remote photos not yet cached on this device.
    for(const r of remote){if(deleted.has(r.recipe_id))continue;const cache=await store(r.kind,id);same(id);if(!await cache.match(req(r.kind,r.recipe_id)))changed(id,r.recipe_id);}
    try{await choices(c);}catch{same(id);failed=true;}status(id,failed?'pending':'synced');
