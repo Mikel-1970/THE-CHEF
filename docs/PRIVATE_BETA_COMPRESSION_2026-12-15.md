@@ -29,3 +29,7 @@ Estado: PARCIAL. Este documento describe código candidato y comprobaciones real
 7. Registrar SHA final GitHub, commit y versión Sites, despliegue y resultados. No declarar cerrada la beta mientras falten estas evidencias.
 
 No se han modificado datos, usuarios, objetos, RLS ni configuración del Supabase definitivo.
+
+## Actualización de integración
+PR #24 fusionada en 8016c9eb2bf5907b1633df4817f06c3244200c47 tras CI 49429936741 satisfactoria, SHA comprobado 913279ebcf50f34ca78b3db9b2aaf319c820df83. Esta candidata incorpora su main y conserva las regresiones de propuesta única.
+La CI de esta candidata ejecuta npm run validate completo antes de las pruebas de navegador y del build de Pages.

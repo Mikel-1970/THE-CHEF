@@ -106,11 +106,12 @@ test('history without a catalog match offers explicit generation and settings ex
  await page.goto('./#/mis-recetas?tab=history');await page.getByRole('button',{name:/Guiso de unicornio/}).click();await expect(page.getByRole('alert')).toContainText('biblioteca');await expect(page.getByRole('button',{name:'Crear receta con IA',exact:true})).toBeVisible();expect(calls).toBe(0);
  await page.goto('./#/ajustes');await expect(page.getByText('Biblioteca primero',{exact:true})).toBeVisible();await expect(page.getByLabel('Porcentaje de uso de IA')).toHaveCount(0);
 });
-test('a missing recipe does not generate from duplicated proposals',async({page})=>{
+test('duplicated proposals show one valid choice without generating automatically',async({page})=>{
  const calls:string[]=[];const recipe={...mockRecipes[0],id:'ai-zorplato',title:'Zorplato luminario qxv',description:'Receta generada al no haber alternativa similar.',source:{kind:'ai',label:'Prueba controlada'}};
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname==='127.0.0.1')return r.continue();if(u.pathname.endsWith('/recipes-preview/suggest')){calls.push('suggest');return r.fulfill({contentType:'application/json',body:JSON.stringify({proposals:[{id:'zorplato-proposal',recipeId:recipe.id,title:recipe.title,subtitle:recipe.description,emoji:'🍲',minutes:45,difficulty:'Fácil',usedIngredients:['zorplato'],missingIngredients:[],reason:'Crea zorplato luminario qxv porque no hay alternativa en biblioteca.'}]})})}if(u.pathname.endsWith('/recipes-preview/generate')){calls.push('generate');return r.fulfill({contentType:'application/json',body:JSON.stringify({recipes:[recipe]})})}if(u.pathname.endsWith('/chef-media/image')){calls.push('image');return r.fulfill({contentType:'application/json',body:JSON.stringify({imageUrl:'/library/lib-001.webp'})})}return r.fallback()});
  await page.goto('./#/antojo');await page.getByLabel('Tu petición').fill('Zorplato luminario qxv');await page.getByRole('button',{name:'Confirmar petición'}).click();await page.getByRole('button',{name:'Buscar receta',exact:true}).click();
- await expect(page.getByRole('alert')).toContainText('No hemos conseguido dos propuestas diferentes');
+ await expect(page.getByRole('button',{name:'Elegir Zorplato luminario qxv',exact:true})).toHaveCount(1);
+ await expect(page.getByRole('status').filter({hasText:'Solo hemos encontrado una propuesta compatible'})).toBeVisible();
  expect(calls).toEqual(['suggest','suggest']);
 });
 

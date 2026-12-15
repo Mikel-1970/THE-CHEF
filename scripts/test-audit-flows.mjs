@@ -37,8 +37,16 @@ assert.equal(firstChoices.length,2);assert.equal(firstChoices,secondChoices);
 assert.equal(suggestCalls,2);
 let duplicates=0;
 const duplicateChoices=load('src/services/aiRecipeChoices.ts',{'./accountStorage':{accountCacheName:n=>n+':test-A'},'./recipeCatalog':{getRecipeById:()=>undefined},'./aiProposalGateway':{fetchAiProposals:async()=>{duplicates++;return [proposal];}}});
-await assert.rejects(()=>duplicateChoices.getAiRecipeChoices(request),/dos propuestas diferentes/);
+const uniqueChoice=await duplicateChoices.getAiRecipeChoices(request);
+assert.equal(uniqueChoice.length,1);
+assert.equal(uniqueChoice[0].title,proposal.title);
 assert.equal(duplicates,2);
+const noChoices=load('src/services/aiRecipeChoices.ts',{'./accountStorage':{accountCacheName:n=>n+':test-A'},'./recipeCatalog':{getRecipeById:()=>undefined},'./aiProposalGateway':{fetchAiProposals:async()=>[{...proposal,title:'Arroz con verduras',minutes:90}]}});
+await assert.rejects(()=>noChoices.getAiRecipeChoices(request),/ninguna propuesta compatible/);
+const musselRequest={mode:'desire',servings:4,desireText:'Mejillones tres salsas',mainProduct:'mejillon',generationMode:'ai'};
+const musselProposal={...proposal,title:'Mejillones tres salsas',subtitle:'Al vapor, con salsa de vino blanco, tomate especiado y crema de mostaza',reason:'Mejillones tres salsas',usedIngredients:['mejillones']};
+const musselChoices=load('src/services/aiRecipeChoices.ts',{'./accountStorage':{accountCacheName:n=>n+':test-A'},'./recipeCatalog':{getRecipeById:()=>undefined},'./aiProposalGateway':{fetchAiProposals:async()=>[musselProposal]}});
+assert.equal((await musselChoices.getAiRecipeChoices(musselRequest)).length,1);
 
 let generationCalls=0,registrations=0,hybridCalls=0,imageFails=true;
 const direct=load('src/services/directRecipeGateway.ts',{
