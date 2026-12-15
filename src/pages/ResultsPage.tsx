@@ -56,6 +56,7 @@ export function ResultsPage() {
         {proposal.missingIngredients.length>0&&<p>Te falta: {proposal.missingIngredients.join(', ')}.</p>}
         <button type="button" className="secondary-button" disabled={loading||generating} onClick={()=>void choose(proposal)}>Elegir {proposal.title}</button>
       </article>)}</div>
+      {!loading&&!generating&&choices.length===1&&!error&&<p role="status">Solo hemos encontrado una propuesta compatible con tu petición. Puedes elegirla sin cambiar tus preferencias.</p>}
       {error&&<p role="alert">{error}</p>}
       {prepared&&selected&&<button type="button" className="secondary-button" disabled={generating} onClick={()=>void choose(selected)}>Reintentar solo la imagen</button>}
       {request&&!loading&&!generating&&!choices.length&&<button type="button" className="secondary-button" onClick={()=>void load()}>Reintentar propuestas</button>}
